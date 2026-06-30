@@ -1,0 +1,2137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>La Caseta Ledger</title>
+  <link rel="icon" href="LACASETALOGO-transparent.png" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211f;
+      --muted: #63706c;
+      --line: #dce3df;
+      --paper: #fbfaf6;
+      --panel: #ffffff;
+      --soft: #eef5f1;
+      --green: #19735a;
+      --green-dark: #0d513e;
+      --gold: #b7791f;
+      --red: #b42318;
+      --blue: #285c9d;
+      --shadow: 0 10px 30px rgba(25, 45, 39, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      border-radius: 7px;
+      min-height: 38px;
+      padding: 0 14px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    button:hover { background: var(--green-dark); }
+    button.secondary { background: #e7eee9; color: var(--ink); }
+    button.secondary:hover { background: #d9e5df; }
+    button.danger { background: #f5d6d2; color: var(--red); }
+    button.danger:hover { background: #efc0ba; }
+    button.icon { width: 38px; padding: 0; display: inline-grid; place-items: center; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 10px 11px;
+      background: #fff;
+      color: var(--ink);
+      min-height: 40px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 78px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .check-row input {
+      width: 18px;
+      min-height: 18px;
+    }
+
+    .conditional {
+      display: none;
+      gap: 12px;
+    }
+
+    .conditional.active {
+      display: grid;
+    }
+
+    .auth-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #13231e;
+    }
+
+    .auth-card {
+      width: min(420px, 100%);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .auth-brand {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .auth-brand img {
+      width: 132px;
+      height: 132px;
+      object-fit: contain;
+    }
+
+    .auth-brand h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .auth-brand p,
+    .auth-status {
+      margin: 0;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .auth-status.error {
+      color: var(--red);
+    }
+
+    .app {
+      display: none;
+    }
+
+    body.signed-in .app {
+      display: grid;
+    }
+
+    body.signed-in .auth-screen {
+      display: none;
+    }
+
+    .app {
+      min-height: 100vh;
+      grid-template-columns: 248px 1fr;
+    }
+
+    .sidebar {
+      background: #13231e;
+      color: #fff;
+      padding: 22px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      padding: 6px 6px 18px;
+      border-bottom: 1px solid rgba(255,255,255,.14);
+      text-align: center;
+    }
+
+    .mark {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: transparent;
+      object-fit: contain;
+      border: 0;
+      padding: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .brand span {
+      display: block;
+      color: rgba(255,255,255,.72);
+      font-size: 12px;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+    }
+
+    .nav button {
+      background: transparent;
+      color: rgba(255,255,255,.78);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      font-weight: 800;
+    }
+
+    .nav button.active, .nav button:hover {
+      color: #fff;
+      background: rgba(255,255,255,.12);
+    }
+
+    .side-note {
+      margin-top: auto;
+      color: rgba(255,255,255,.68);
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 8px;
+    }
+
+    .sync-status {
+      color: rgba(255,255,255,.74);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 12px;
+      line-height: 1.35;
+    }
+
+    main {
+      padding: 24px;
+      display: grid;
+      gap: 22px;
+      align-content: start;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 27px;
+      letter-spacing: 0;
+    }
+
+    .date-pill {
+      color: var(--muted);
+      font-weight: 800;
+      background: var(--soft);
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    .stat, .panel, dialog {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat {
+      padding: 16px;
+      min-height: 105px;
+      display: grid;
+      gap: 8px;
+      align-content: center;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .stat strong {
+      font-size: clamp(22px, 3vw, 32px);
+      line-height: 1;
+    }
+
+    .stat small {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      background: #fffdf9;
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+      background: #fbfcfa;
+    }
+
+    td strong { display: block; }
+    td small { color: var(--muted); font-weight: 700; }
+
+    .amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .owed { background: #fff1d7; color: #8a520b; }
+    .paid { background: #dff3e8; color: #136143; }
+    .expense { color: var(--red); }
+    .income { color: var(--green); }
+    .profit { color: var(--blue); }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+
+    .toolbar label {
+      min-width: 160px;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 26px;
+      font-weight: 700;
+    }
+
+    .view { display: none; }
+    .view.active { display: grid; gap: 18px; }
+
+    dialog {
+      width: min(520px, calc(100vw - 24px));
+      border: 1px solid var(--line);
+      padding: 0;
+    }
+
+    dialog::backdrop {
+      background: rgba(14, 28, 24, .46);
+    }
+
+    .dialog-foot {
+      padding: 13px 16px;
+      background: #fbfcfa;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .backup-box {
+      display: grid;
+      gap: 12px;
+    }
+
+    .photo-preview {
+      width: min(100%, 520px);
+      max-height: 320px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f7f9f6;
+      display: none;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .print-sheet {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        margin: 0.5in;
+      }
+
+      html,
+      body {
+        background: #fff !important;
+        height: auto !important;
+        min-height: 0 !important;
+      }
+
+      body.printing > :not(.print-sheet) {
+        display: none !important;
+      }
+
+      body.printing .print-sheet {
+        display: block;
+        position: static;
+        padding: 0;
+        color: #111;
+        background: #fff;
+        font-family: Arial, sans-serif;
+        box-shadow: none;
+        border: 0;
+      }
+
+      .print-sheet h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+      }
+
+      .print-brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .print-brand img {
+        width: 108px;
+        height: 108px;
+        object-fit: contain;
+        display: block;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .print-brand h1 {
+        margin: 0;
+      }
+
+      .print-brand p {
+        margin: 4px 0 0;
+      }
+
+      .print-sheet .print-total {
+        margin: 28px 0;
+        padding: 18px 0;
+        border-top: 2px solid #111;
+        border-bottom: 2px solid #111;
+        font-size: 30px;
+        font-weight: 800;
+      }
+
+      .print-sheet table {
+        min-width: 0;
+        width: 100%;
+        page-break-inside: auto;
+      }
+
+      .print-sheet tr {
+        page-break-inside: avoid;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 12px;
+      }
+      .brand {
+        display: flex;
+        justify-content: center;
+        text-align: left;
+        padding-bottom: 10px;
+      }
+      .mark {
+        width: 76px;
+        height: 76px;
+      }
+      .nav {
+        grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      }
+      .nav button {
+        justify-content: center;
+        text-align: center;
+        padding: 9px 8px;
+        font-size: 13px;
+      }
+      .side-note { display: none; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+      main { padding: 16px; }
+    }
+
+    @media (max-width: 620px) {
+      .stats, .form-row { grid-template-columns: 1fr; }
+      .topbar { align-items: start; flex-direction: column; }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar label { min-width: 100%; }
+      .actions button { flex: 1 1 120px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen">
+    <form class="auth-card" id="loginForm">
+      <div class="auth-brand">
+        <img data-logo src="LACASETALOGO-transparent.png" alt="La Caseta logo" />
+        <div>
+          <h1>La Caseta</h1>
+          <p>Sign in to sync your cafeteria ledger.</p>
+        </div>
+      </div>
+      <label>Email<input required name="email" type="email" autocomplete="email" /></label>
+      <label>Password<input required name="password" type="password" autocomplete="current-password" /></label>
+      <button type="submit">Sign In</button>
+      <p class="auth-status" id="authStatus">Use the email and password you created in Supabase.</p>
+    </form>
+  </section>
+
+  <div class="app">
+    <datalist id="customerSuggestions"></datalist>
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="mark" data-logo src="LACASETALOGO-transparent.png" alt="La Caseta logo" />
+        <div>
+          <h1>La Caseta</h1>
+          <span>Cafeteria ledger</span>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-view-button="dashboard">Dashboard</button>
+        <button data-view-button="debts">Who Owes</button>
+        <button data-view-button="photo">Photo Import</button>
+        <button data-view-button="money">Income & Expenses</button>
+        <button data-view-button="cashbox">Cash Box</button>
+        <button data-view-button="backup">Backup</button>
+      </nav>
+      <div class="sync-status" id="syncStatus">Not synced</div>
+      <button class="secondary" id="logoutBtn" type="button">Log Out</button>
+      <div class="side-note">Your records stay on this computer in this browser. Use Backup to save a copy whenever you want.</div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <h2 id="viewTitle">Dashboard</h2>
+        <div class="date-pill" id="todayLabel"></div>
+      </div>
+
+      <section class="stats" aria-label="Business summary">
+        <div class="stat">
+          <span>Open customer debt</span>
+          <strong id="statDebt">L0.00</strong>
+          <small id="statDebtCount">0 people owe you</small>
+        </div>
+        <div class="stat">
+          <span>This month income</span>
+          <strong class="income" id="statIncome">L0.00</strong>
+          <small>Sales and payments collected</small>
+        </div>
+        <div class="stat">
+          <span>This month expenses</span>
+          <strong class="expense" id="statExpenses">L0.00</strong>
+          <small>Costs you entered</small>
+        </div>
+        <div class="stat">
+          <span>This month profit</span>
+          <strong class="profit" id="statProfit">L0.00</strong>
+          <small>Income minus expenses</small>
+        </div>
+      </section>
+
+      <section class="view active" id="dashboard">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Quick Add Sale On Credit</h3></div>
+            <div class="panel-body">
+              <form id="quickDebtForm" class="form-grid">
+                <label>Customer name<input required name="name" list="customerSuggestions" autocomplete="off" placeholder="Example: Maria" /></label>
+                <div class="form-row">
+                  <label>Amount owed<input required name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" /></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <label>Note<input name="note" autocomplete="off" placeholder="Optional" /></label>
+                <button type="submit">Add Debt</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>People Who Owe You</h3>
+              <button class="secondary" data-view-link="debts">See All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Last note</th><th class="amount">Owes</th><th>Status</th></tr></thead>
+                <tbody id="dashboardDebts"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Recent Money Movement</h3>
+            <button class="secondary" data-view-link="money">Manage</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Category</th><th class="amount">Amount</th></tr></thead>
+              <tbody id="recentTransactions"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="photo">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Upload Photo</h3></div>
+            <div class="panel-body form-grid">
+              <label>Photo of list<input id="photoFile" type="file" accept="image/*" /></label>
+              <img id="photoPreview" class="photo-preview" alt="Uploaded list preview" />
+              <p class="hint" id="ocrStatus">Use a clear photo where each line has a person and amount, like: Maria 45, Jose L 30, Ana 120. If the first scan finds nothing, the app will try a stronger OCR scan using the internet.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Review Text</h3></div>
+            <div class="panel-body form-grid">
+              <label>Detected or typed lines<textarea id="photoText" placeholder="Maria 45&#10;Jose 30&#10;Ana 120"></textarea></label>
+              <div class="actions">
+                <button id="parsePhotoBtn" type="button">Find People & Amounts</button>
+                <button class="secondary" id="clearPhotoBtn" type="button">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Ready To Import</h3>
+            <div class="actions">
+              <button id="importPhotoRowsBtn" type="button">Add To Debts</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Customer</th><th class="amount">Amount</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody id="photoRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="debts">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Add Customer Debt</h3></div>
+            <div class="panel-body">
+              <form id="debtForm" class="form-grid">
+                <label>Customer name<input required name="name" list="customerSuggestions" autocomplete="off" /></label>
+                <div class="form-row">
+                  <label>Amount<input required name="amount" type="number" min="0.01" step="0.01" /></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <label>Note<input name="note" autocomplete="off" /></label>
+                <button type="submit">Add Debt</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Record A Payment</h3></div>
+            <div class="panel-body">
+              <form id="paymentForm" class="form-grid">
+                <label>Customer<input required name="customer" id="paymentCustomer" list="openCustomerSuggestions" autocomplete="off" placeholder="Start typing a name" /></label>
+                <datalist id="openCustomerSuggestions"></datalist>
+                <div class="form-row">
+                  <label>Amount paid<input required name="amount" type="number" min="0.01" step="0.01" /></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <label>Payment method<select required name="method"><option value="cash">Cash - add to red box</option><option value="transfer">Transfer</option><option value="card">Card</option><option value="other">Other</option></select></label>
+                <button type="submit">Record Payment</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Debt Ledger</h3>
+            <div class="toolbar">
+              <button class="secondary" id="printAllDebtsBtn" type="button">Print Open Balances</button>
+              <label>Search<input id="debtSearch" placeholder="Customer or note" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Customer</th><th>Date</th><th>Note</th><th class="amount">Original</th><th class="amount">Paid</th><th class="amount">Balance</th><th>Actions</th></tr></thead>
+              <tbody id="debtTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="money">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Add Income Or Expense</h3></div>
+            <div class="panel-body">
+              <form id="transactionForm" class="form-grid">
+                <div class="form-row">
+                  <label>Type<select required name="type"><option value="income">Income</option><option value="expense">Expense</option></select></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <div class="form-row">
+                  <label>Amount<input required name="amount" type="number" min="0.01" step="0.01" /></label>
+                  <label>Category<input required name="category" placeholder="Sales, rent, supplies" /></label>
+                </div>
+                <label>Description<input required name="description" placeholder="What happened?" /></label>
+                <button type="submit">Save Entry</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>P&L Filter</h3></div>
+            <div class="panel-body">
+              <div class="form-grid">
+                <div class="form-row">
+                  <label>From<input id="plFrom" type="date" /></label>
+                  <label>To<input id="plTo" type="date" /></label>
+                </div>
+                <div class="actions">
+                  <button class="secondary" id="thisMonthBtn" type="button">This Month</button>
+                  <button class="secondary" id="allTimeBtn" type="button">All Time</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Profit & Loss</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Line</th><th class="amount">Amount</th></tr></thead>
+              <tbody id="plTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>All Income & Expenses</h3>
+            <div class="toolbar">
+              <label>Search<input id="transactionSearch" placeholder="Description or category" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Category</th><th class="amount">Amount</th><th>Actions</th></tr></thead>
+              <tbody id="transactionTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="cashbox">
+        <section class="stats" aria-label="Cash box summary">
+          <div class="stat">
+            <span>Latest counted box</span>
+            <strong id="cashLatestCount">L 0.00</strong>
+            <small id="cashLatestDate">No count recorded</small>
+          </div>
+          <div class="stat">
+            <span>Expected in box</span>
+            <strong class="profit" id="cashExpected">L 0.00</strong>
+            <small>Latest count plus later movement</small>
+          </div>
+          <div class="stat">
+            <span>Cash in today</span>
+            <strong class="income" id="cashTodayIn">L 0.00</strong>
+            <small>Money put into the red box</small>
+          </div>
+          <div class="stat">
+            <span>Cash out today</span>
+            <strong class="expense" id="cashTodayOut">L 0.00</strong>
+            <small>Money removed from the red box</small>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Count The Box</h3></div>
+            <div class="panel-body">
+              <form id="cashCountForm" class="form-grid">
+                <div class="form-row">
+                  <label>Date<input required name="date" type="date" /></label>
+                  <label>Amount counted<input required name="amount" type="number" min="0" step="0.01" placeholder="0.00" /></label>
+                </div>
+                <label>Note<input name="note" autocomplete="off" placeholder="Morning count, closing count, etc." /></label>
+                <button type="submit">Save Count</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Cash In Or Out</h3></div>
+            <div class="panel-body">
+              <form id="cashMoveForm" class="form-grid">
+                <div class="form-row">
+                  <label>Type<select required name="type" id="cashMoveType"><option value="in">Cash In</option><option value="out">Cash Out</option></select></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <div class="form-row">
+                  <label>Amount<input required name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" /></label>
+                  <label>Reason<input required name="note" autocomplete="off" placeholder="Change, cash paid, supplies" /></label>
+                </div>
+                <label class="check-row" id="cashExpenseToggleRow"><input id="cashAlsoExpense" name="alsoExpense" type="checkbox" /> Also record as expense</label>
+                <div class="conditional" id="cashExpenseFields">
+                  <div class="form-row">
+                    <label>Expense category<input name="expenseCategory" autocomplete="off" placeholder="Supplies, groceries, maintenance" /></label>
+                    <label>Expense description<input name="expenseDescription" autocomplete="off" placeholder="What did you buy?" /></label>
+                  </div>
+                </div>
+                <button type="submit">Save Movement</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Cash Box Log</h3>
+            <div class="toolbar">
+              <button class="secondary" id="printCashBoxBtn" type="button">Print Cash Box Report</button>
+              <label>Search<input id="cashSearch" placeholder="Note or type" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Entry</th><th>Note</th><th class="amount">Amount</th><th class="amount">Running Box</th><th>Actions</th></tr></thead>
+              <tbody id="cashTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="backup">
+        <div class="panel">
+          <div class="panel-head"><h3>Backup And Restore</h3></div>
+          <div class="panel-body backup-box">
+            <div class="actions">
+              <button id="exportBtn" type="button">Download Backup</button>
+              <button class="secondary" id="importBtn" type="button">Import Backup</button>
+              <input hidden id="importFile" type="file" accept="application/json" />
+            </div>
+            <textarea id="backupText" readonly placeholder="Your exported backup data will appear here too."></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="confirmDialog">
+    <div class="panel-head"><h3 id="confirmTitle">Confirm</h3></div>
+    <div class="panel-body"><p id="confirmMessage"></p></div>
+    <div class="dialog-foot">
+      <button class="secondary" id="cancelConfirm" type="button">Cancel</button>
+      <button class="danger" id="okConfirm" type="button">Delete</button>
+    </div>
+  </dialog>
+
+  <section class="print-sheet" id="printSheet" aria-hidden="true"></section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const STORAGE_KEY = "la-caseta-ledger-v1";
+    const SUPABASE_URL = "https://xxuvvmiqorcmwneuwoqw.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_SwhxL2XGzdXVNxvIaWwGDw_pWN1Ii7b";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const lempiraNumber = new Intl.NumberFormat("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = { format: value => `L ${lempiraNumber.format(value)}` };
+    const LOGO_SRC = `${new URL("LACASETALOGO-transparent.png", window.location.href).href}?v=${Date.now()}`;
+    const today = new Date();
+    const todayISO = toISO(today);
+    let photoImportRows = [];
+    let tesseractReady;
+    let currentUser = null;
+    let cloudReady = false;
+    let syncTimer = null;
+
+    const state = loadState();
+    const views = {
+      dashboard: "Dashboard",
+      debts: "Who Owes You",
+      photo: "Photo Import",
+      money: "Income, Expenses & P&L",
+      cashbox: "Cash Box",
+      backup: "Backup"
+    };
+
+    document.querySelectorAll("[data-logo]").forEach(image => {
+      image.src = LOGO_SRC;
+    });
+    document.querySelector('link[rel="icon"]').href = LOGO_SRC;
+
+    document.getElementById("todayLabel").textContent = today.toLocaleDateString(undefined, {
+      weekday: "long", month: "short", day: "numeric", year: "numeric"
+    });
+
+    document.querySelectorAll("input[type=date]").forEach(input => {
+      if (!input.value) input.value = todayISO;
+    });
+
+    setupNavigation();
+    setupForms();
+    setupFilters();
+    render();
+    initAuth();
+    window.addEventListener("focus", refreshCloudState);
+
+    function loadState() {
+      const fallback = { debts: [], transactions: [], cashBox: [] };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || fallback;
+        return {
+          debts: Array.isArray(saved.debts) ? saved.debts : [],
+          transactions: Array.isArray(saved.transactions) ? saved.transactions : [],
+          cashBox: Array.isArray(saved.cashBox) ? saved.cashBox : []
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      queueCloudSave();
+    }
+
+    async function initAuth() {
+      setSyncStatus("Checking login...");
+      const { data } = await supabaseClient.auth.getSession();
+      if (data.session?.user) {
+        await startSignedInSession(data.session.user);
+      } else {
+        showSignedOut();
+      }
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      setAuthStatus("Signing in...");
+      const { data: authData, error } = await supabaseClient.auth.signInWithPassword({
+        email: data.get("email").trim(),
+        password: data.get("password")
+      });
+      if (error) {
+        setAuthStatus(error.message, true);
+        return;
+      }
+      await startSignedInSession(authData.user);
+      form.reset();
+    }
+
+    async function handleLogout() {
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      cloudReady = false;
+      document.body.classList.remove("signed-in");
+      setAuthStatus("Signed out.");
+      setSyncStatus("Not synced");
+    }
+
+    async function startSignedInSession(user) {
+      currentUser = user;
+      document.body.classList.add("signed-in");
+      setSyncStatus("Loading cloud data...");
+      await loadCloudState();
+      cloudReady = true;
+      render();
+      setSyncStatus(`Synced as ${user.email}`);
+    }
+
+    function showSignedOut() {
+      document.body.classList.remove("signed-in");
+      setAuthStatus("Use the email and password you created in Supabase.");
+      setSyncStatus("Not synced");
+    }
+
+    function setAuthStatus(message, isError = false) {
+      const status = document.getElementById("authStatus");
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function setSyncStatus(message) {
+      document.getElementById("syncStatus").textContent = message;
+    }
+
+    function normalizedState(input = state) {
+      return {
+        debts: Array.isArray(input.debts) ? input.debts : [],
+        transactions: Array.isArray(input.transactions) ? input.transactions : [],
+        cashBox: Array.isArray(input.cashBox) ? input.cashBox : []
+      };
+    }
+
+    function replaceState(nextState) {
+      const normalized = normalizedState(nextState);
+      state.debts = normalized.debts;
+      state.transactions = normalized.transactions;
+      state.cashBox = normalized.cashBox;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function loadCloudState() {
+      const { data, error } = await supabaseClient
+        .from("ledger_state")
+        .select("data")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+      if (error) {
+        setSyncStatus(`Cloud load error: ${error.message}`);
+        return;
+      }
+
+      if (data?.data) {
+        replaceState(data.data);
+        return;
+      }
+
+      await saveCloudStateNow();
+    }
+
+    async function refreshCloudState() {
+      if (!cloudReady || !currentUser) return;
+      await loadCloudState();
+      render();
+      setSyncStatus(`Synced as ${currentUser.email}`);
+    }
+
+    function queueCloudSave() {
+      if (!cloudReady || !currentUser) return;
+      clearTimeout(syncTimer);
+      setSyncStatus("Saving...");
+      syncTimer = setTimeout(saveCloudStateNow, 450);
+    }
+
+    async function saveCloudStateNow() {
+      if (!currentUser) return;
+      const { error } = await supabaseClient
+        .from("ledger_state")
+        .upsert({
+          user_id: currentUser.id,
+          data: normalizedState(),
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+
+      if (error) {
+        setSyncStatus(`Sync error: ${error.message}`);
+      } else {
+        setSyncStatus(`Synced as ${currentUser.email}`);
+      }
+    }
+
+    function uid() {
+      return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+    }
+
+    function toISO(date) {
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function parseAmount(value) {
+      const cleaned = String(value || "0")
+        .replace(/hnl|lps|lempiras?|l/gi, "")
+        .replace(/,/g, "")
+        .replace(/[^\d.-]/g, "");
+      return Math.round(Number(cleaned || 0) * 100) / 100;
+    }
+
+    function debtBalance(debt) {
+      return Math.max(0, parseAmount(debt.amount) - parseAmount(debt.paid || 0));
+    }
+
+    function addTransaction(type, amount, category, description, date, linkedDebtId = null, allocations = [], source = null) {
+      const transaction = {
+        id: uid(),
+        type,
+        amount: parseAmount(amount),
+        category: category.trim(),
+        description: description.trim(),
+        date,
+        linkedDebtId,
+        allocations,
+        source
+      };
+      state.transactions.push(transaction);
+      return transaction;
+    }
+
+    function setupNavigation() {
+      document.querySelectorAll("[data-view-button], [data-view-link]").forEach(button => {
+        button.addEventListener("click", () => showView(button.dataset.viewButton || button.dataset.viewLink));
+      });
+    }
+
+    function showView(viewId) {
+      document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === viewId));
+      document.querySelectorAll("[data-view-button]").forEach(button => button.classList.toggle("active", button.dataset.viewButton === viewId));
+      document.getElementById("viewTitle").textContent = views[viewId];
+    }
+
+    function setupForms() {
+      document.getElementById("loginForm").addEventListener("submit", handleLogin);
+      document.getElementById("logoutBtn").addEventListener("click", handleLogout);
+      document.getElementById("quickDebtForm").addEventListener("submit", handleDebtSubmit);
+      document.getElementById("debtForm").addEventListener("submit", handleDebtSubmit);
+      document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
+      document.getElementById("transactionForm").addEventListener("submit", handleTransactionSubmit);
+      document.getElementById("cashCountForm").addEventListener("submit", handleCashCountSubmit);
+      document.getElementById("cashMoveForm").addEventListener("submit", handleCashMoveSubmit);
+      document.getElementById("cashMoveType").addEventListener("change", updateCashExpenseControls);
+      document.getElementById("cashAlsoExpense").addEventListener("change", updateCashExpenseControls);
+      document.getElementById("photoFile").addEventListener("change", handlePhotoUpload);
+      document.getElementById("parsePhotoBtn").addEventListener("click", parsePhotoText);
+      document.getElementById("clearPhotoBtn").addEventListener("click", clearPhotoImport);
+      document.getElementById("importPhotoRowsBtn").addEventListener("click", importPhotoRows);
+      document.getElementById("printAllDebtsBtn").addEventListener("click", printAllOpenBalances);
+      document.getElementById("printCashBoxBtn").addEventListener("click", printCashBoxReport);
+      document.getElementById("exportBtn").addEventListener("click", exportBackup);
+      document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+      document.getElementById("importFile").addEventListener("change", importBackup);
+      updateCashExpenseControls();
+    }
+
+    function setupFilters() {
+      document.getElementById("debtSearch").addEventListener("input", renderDebts);
+      document.getElementById("transactionSearch").addEventListener("input", renderTransactions);
+      document.getElementById("cashSearch").addEventListener("input", renderCashBox);
+      document.getElementById("plFrom").addEventListener("change", renderPL);
+      document.getElementById("plTo").addEventListener("change", renderPL);
+      document.getElementById("thisMonthBtn").addEventListener("click", setThisMonth);
+      document.getElementById("allTimeBtn").addEventListener("click", () => {
+        document.getElementById("plFrom").value = "";
+        document.getElementById("plTo").value = "";
+        renderPL();
+      });
+      setThisMonth();
+    }
+
+    function handleDebtSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const amount = parseAmount(data.get("amount"));
+      const debt = {
+        id: uid(),
+        name: data.get("name").trim(),
+        amount,
+        paid: 0,
+        date: data.get("date"),
+        note: (data.get("note") || "").trim()
+      };
+      state.debts.push(debt);
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      render();
+    }
+
+    function handlePaymentSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const customerName = data.get("customer").trim();
+      let remainingPayment = parseAmount(data.get("amount"));
+      const debts = openDebtsForCustomer(customerName);
+      if (!debts.length || remainingPayment <= 0) return;
+      const paidTotal = Math.min(remainingPayment, debts.reduce((sum, debt) => sum + debtBalance(debt), 0));
+      const allocations = [];
+      const method = data.get("method");
+      debts.forEach(debt => {
+        if (remainingPayment <= 0) return;
+        const payment = Math.min(remainingPayment, debtBalance(debt));
+        debt.paid = parseAmount((debt.paid || 0) + payment);
+        allocations.push({ debtId: debt.id, amount: payment });
+        remainingPayment = parseAmount(remainingPayment - payment);
+      });
+      const transaction = addTransaction("income", paidTotal, "Debt payment", `${customerName} payment (${paymentMethodLabel(method)})`, data.get("date"), null, allocations);
+      if (method === "cash") {
+        const cashEntry = {
+          id: uid(),
+          kind: "in",
+          amount: paidTotal,
+          date: data.get("date"),
+          note: `${customerName} payment`,
+          transactionId: transaction.id,
+          createdAt: new Date().toISOString()
+        };
+        transaction.source = { type: "cashBox", cashBoxId: cashEntry.id };
+        state.cashBox.push(cashEntry);
+      }
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      render();
+    }
+
+    function handleTransactionSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      addTransaction(data.get("type"), data.get("amount"), data.get("category"), data.get("description"), data.get("date"));
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      render();
+    }
+
+    function handleCashCountSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const previousCount = latestCashCount();
+      const expectedBeforeCount = expectedCashBoxTotal();
+      const countedAmount = parseAmount(data.get("amount"));
+      const cashEntry = {
+        id: uid(),
+        kind: "count",
+        amount: countedAmount,
+        date: data.get("date"),
+        note: (data.get("note") || "Counted box").trim(),
+        createdAt: new Date().toISOString()
+      };
+      const adjustment = parseAmount(countedAmount - expectedBeforeCount);
+      if (previousCount && adjustment !== 0) {
+        const isGain = adjustment > 0;
+        const transaction = addTransaction(
+          isGain ? "income" : "expense",
+          Math.abs(adjustment),
+          "Cash box adjustment",
+          isGain ? "Cash count over expected" : "Cash count under expected",
+          cashEntry.date,
+          null,
+          [],
+          { type: "cashCount", cashBoxId: cashEntry.id }
+        );
+        cashEntry.adjustmentTransactionId = transaction.id;
+        cashEntry.adjustmentAmount = adjustment;
+      }
+      state.cashBox.push(cashEntry);
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      render();
+    }
+
+    function handleCashMoveSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const cashEntry = {
+        id: uid(),
+        kind: data.get("type"),
+        amount: parseAmount(data.get("amount")),
+        date: data.get("date"),
+        note: data.get("note").trim(),
+        createdAt: new Date().toISOString()
+      };
+      if (cashEntry.kind === "out" && data.get("alsoExpense") === "on") {
+        const category = (data.get("expenseCategory") || "Business purchase").trim();
+        const description = (data.get("expenseDescription") || cashEntry.note || "Cash box purchase").trim();
+        const expense = addTransaction("expense", cashEntry.amount, category, description, cashEntry.date, null, [], {
+          type: "cashBox",
+          cashBoxId: cashEntry.id
+        });
+        cashEntry.expenseTransactionId = expense.id;
+      }
+      state.cashBox.push(cashEntry);
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      updateCashExpenseControls();
+      render();
+    }
+
+    function updateCashExpenseControls() {
+      const isCashOut = document.getElementById("cashMoveType").value === "out";
+      const checkbox = document.getElementById("cashAlsoExpense");
+      const row = document.getElementById("cashExpenseToggleRow");
+      const fields = document.getElementById("cashExpenseFields");
+      row.style.display = isCashOut ? "flex" : "none";
+      if (!isCashOut) checkbox.checked = false;
+      fields.classList.toggle("active", isCashOut && checkbox.checked);
+      fields.querySelectorAll("input").forEach(input => {
+        input.required = isCashOut && checkbox.checked && input.name === "expenseCategory";
+      });
+    }
+
+    function render() {
+      renderStats();
+      renderDashboard();
+      renderDebts();
+      renderCustomerSuggestions();
+      renderTransactions();
+      renderPL();
+      renderPhotoRows();
+      renderCashBox();
+    }
+
+    function renderStats() {
+      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+      const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      const openDebts = state.debts.filter(debt => debtBalance(debt) > 0);
+      const debtTotal = openDebts.reduce((sum, debt) => sum + debtBalance(debt), 0);
+      const openCustomerCount = uniqueCustomerNames(openDebts).length;
+      const monthTransactions = transactionsInRange(toISO(monthStart), toISO(monthEnd));
+      const income = sumType(monthTransactions, "income");
+      const expenses = sumType(monthTransactions, "expense");
+      document.getElementById("statDebt").textContent = money.format(debtTotal);
+      document.getElementById("statDebtCount").textContent = `${openCustomerCount} ${openCustomerCount === 1 ? "person owes" : "people owe"} you`;
+      document.getElementById("statIncome").textContent = money.format(income);
+      document.getElementById("statExpenses").textContent = money.format(expenses);
+      document.getElementById("statProfit").textContent = money.format(income - expenses);
+    }
+
+    function renderDashboard() {
+      const debts = customerBalances().slice(0, 6);
+      fillRows("dashboardDebts", debts, debt => `
+        <tr>
+          <td><strong>${escapeHTML(debt.name)}</strong><small>${debt.count} open ${debt.count === 1 ? "entry" : "entries"}</small></td>
+          <td>${escapeHTML(debt.latestNote || "No note")}</td>
+          <td class="amount">${money.format(debt.total)}</td>
+          <td><span class="status owed">Owed</span></td>
+        </tr>
+      `, 4);
+
+      const transactions = [...state.transactions].sort(sortByDateDesc).slice(0, 8);
+      fillRows("recentTransactions", transactions, transactionRow, 5);
+    }
+
+    function renderDebts() {
+      const query = document.getElementById("debtSearch").value.toLowerCase();
+      const debts = customerDebtSummaries()
+        .filter(debt => `${debt.name} ${debt.latestNote}`.toLowerCase().includes(query))
+        .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
+      fillRows("debtTable", debts, debt => `
+        <tr>
+          <td><strong>${escapeHTML(debt.name)}</strong><small>${debt.balance > 0 ? `${debt.count} open ${debt.count === 1 ? "entry" : "entries"}` : "Paid"}</small></td>
+          <td>${formatDate(debt.latestDate)}</td>
+          <td>${escapeHTML(debt.latestNote || "")}</td>
+          <td class="amount">${money.format(debt.original)}</td>
+          <td class="amount">${money.format(debt.paid)}</td>
+          <td class="amount"><strong>${money.format(debt.balance)}</strong></td>
+          <td class="actions">
+            <button class="secondary" title="Print balance" onclick="printCustomerBalance(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Print</button>
+            <button class="secondary" title="Mark paid" onclick="markCustomerPaid(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Paid</button>
+            <button class="danger" title="Delete" onclick="deleteCustomerDebts(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Delete</button>
+          </td>
+        </tr>
+      `, 7);
+    }
+
+    function renderCustomerSuggestions() {
+      const names = uniqueCustomerNames(state.debts);
+      const openNames = customerBalances().map(row => row.name);
+      document.getElementById("customerSuggestions").innerHTML = names
+        .map(name => `<option value="${escapeAttribute(name)}"></option>`)
+        .join("");
+      document.getElementById("openCustomerSuggestions").innerHTML = openNames
+        .map(name => `<option value="${escapeAttribute(name)}">${money.format(customerBalance(name))}</option>`)
+        .join("");
+    }
+
+    function renderTransactions() {
+      const query = document.getElementById("transactionSearch").value.toLowerCase();
+      const transactions = [...state.transactions]
+        .filter(item => `${item.description} ${item.category} ${item.type}`.toLowerCase().includes(query))
+        .sort(sortByDateDesc);
+      fillRows("transactionTable", transactions, transaction => `
+        ${transactionRow(transaction).replace("</tr>", `<td><button class="danger" title="Delete" onclick="deleteTransaction('${transaction.id}')">Delete</button></td></tr>`)}
+      `, 6);
+    }
+
+    function renderPhotoRows() {
+      fillRows("photoRows", photoImportRows, (row, index) => `
+        <tr>
+          <td><input aria-label="Customer" value="${escapeAttribute(row.name)}" onchange="updatePhotoRow(${index}, 'name', this.value)" /></td>
+          <td class="amount"><input aria-label="Amount" type="number" min="0.01" step="0.01" value="${row.amount}" onchange="updatePhotoRow(${index}, 'amount', this.value)" /></td>
+          <td><input aria-label="Date" type="date" value="${row.date}" onchange="updatePhotoRow(${index}, 'date', this.value)" /></td>
+          <td><button class="danger" type="button" onclick="removePhotoRow(${index})">Remove</button></td>
+        </tr>
+      `, 4);
+    }
+
+    function renderCashBox() {
+      const entries = cashEntriesWithRunning();
+      const latestCount = latestCashCount();
+      const expected = expectedCashBoxTotal();
+      const todayEntries = state.cashBox.filter(entry => entry.date === todayISO);
+      const todayIn = todayEntries.filter(entry => entry.kind === "in").reduce((sum, entry) => sum + parseAmount(entry.amount), 0);
+      const todayOut = todayEntries.filter(entry => entry.kind === "out").reduce((sum, entry) => sum + parseAmount(entry.amount), 0);
+
+      document.getElementById("cashLatestCount").textContent = money.format(latestCount ? latestCount.amount : 0);
+      document.getElementById("cashLatestDate").textContent = latestCount ? `Counted ${formatDate(latestCount.date)}` : "No count recorded";
+      document.getElementById("cashExpected").textContent = money.format(expected);
+      document.getElementById("cashTodayIn").textContent = money.format(todayIn);
+      document.getElementById("cashTodayOut").textContent = money.format(todayOut);
+
+      const query = document.getElementById("cashSearch").value.toLowerCase();
+      const filtered = entries
+        .filter(entry => `${cashEntryLabel(entry)} ${entry.note}`.toLowerCase().includes(query))
+        .sort(sortByDateDesc);
+
+      fillRows("cashTable", filtered, entry => `
+        <tr>
+          <td>${formatDate(entry.date)}</td>
+          <td><span class="status ${entry.kind === "out" ? "owed" : "paid"}">${cashEntryLabel(entry)}</span></td>
+          <td>${escapeHTML(entry.note || "")}${cashEntrySubnote(entry)}</td>
+          <td class="amount ${entry.kind === "out" ? "expense" : "income"}">${cashSignedAmount(entry)}</td>
+          <td class="amount"><strong>${money.format(entry.running)}</strong></td>
+          <td><button class="danger" title="Delete" onclick="deleteCashEntry('${entry.id}')">Delete</button></td>
+        </tr>
+      `, 6);
+    }
+
+    function renderPL() {
+      const from = document.getElementById("plFrom").value;
+      const to = document.getElementById("plTo").value;
+      const transactions = transactionsInRange(from, to);
+      const income = sumType(transactions, "income");
+      const expenses = sumType(transactions, "expense");
+      const profit = income - expenses;
+      const categories = groupExpenses(transactions);
+      const rows = [
+        `<tr><td><strong>Total income</strong></td><td class="amount income">${money.format(income)}</td></tr>`,
+        ...categories.map(([category, amount]) => `<tr><td>${escapeHTML(category)}</td><td class="amount expense">${money.format(amount)}</td></tr>`),
+        `<tr><td><strong>Total expenses</strong></td><td class="amount expense"><strong>${money.format(expenses)}</strong></td></tr>`,
+        `<tr><td><strong>Net profit</strong></td><td class="amount profit"><strong>${money.format(profit)}</strong></td></tr>`
+      ];
+      document.getElementById("plTable").innerHTML = rows.join("");
+    }
+
+    function transactionRow(transaction) {
+      return `
+        <tr>
+          <td>${formatDate(transaction.date)}</td>
+          <td><span class="status ${transaction.type === "income" ? "paid" : "owed"}">${transaction.type}</span></td>
+          <td>${escapeHTML(transaction.description)}</td>
+          <td>${escapeHTML(transaction.category)}</td>
+          <td class="amount ${transaction.type}">${money.format(transaction.amount)}</td>
+        </tr>
+      `;
+    }
+
+    function fillRows(tbodyId, items, mapper, colspan) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = items.length ? items.map(mapper).join("") : `<tr><td class="empty" colspan="${colspan}">No records yet</td></tr>`;
+    }
+
+    function transactionsInRange(from, to) {
+      return state.transactions.filter(item => (!from || item.date >= from) && (!to || item.date <= to));
+    }
+
+    function cashEntriesWithRunning() {
+      let running = 0;
+      return [...state.cashBox]
+        .sort(sortByDateAsc)
+        .map(entry => {
+          if (entry.kind === "count") running = parseAmount(entry.amount);
+          if (entry.kind === "in") running = parseAmount(running + parseAmount(entry.amount));
+          if (entry.kind === "out") running = parseAmount(running - parseAmount(entry.amount));
+          return { ...entry, running };
+        });
+    }
+
+    function latestCashCount() {
+      return [...state.cashBox]
+        .filter(entry => entry.kind === "count")
+        .sort(sortByDateDesc)[0] || null;
+    }
+
+    function expectedCashBoxTotal() {
+      const entries = cashEntriesWithRunning();
+      return entries.length ? entries[entries.length - 1].running : 0;
+    }
+
+    function cashEntryLabel(entry) {
+      if (entry.kind === "count") return "Count";
+      return entry.kind === "in" ? "Cash In" : "Cash Out";
+    }
+
+    function paymentMethodLabel(method) {
+      return {
+        cash: "cash",
+        transfer: "transfer",
+        card: "card",
+        other: "other"
+      }[method] || "payment";
+    }
+
+    function cashSignedAmount(entry) {
+      if (entry.kind === "count") return money.format(entry.amount);
+      return `${entry.kind === "out" ? "-" : "+"}${money.format(entry.amount)}`;
+    }
+
+    function cashEntrySubnote(entry) {
+      if (entry.expenseTransactionId) return "<br><small>Also in expenses</small>";
+      if (entry.adjustmentTransactionId && entry.adjustmentAmount > 0) return `<br><small>Added profit: ${money.format(entry.adjustmentAmount)}</small>`;
+      if (entry.adjustmentTransactionId && entry.adjustmentAmount < 0) return `<br><small>Added loss: ${money.format(Math.abs(entry.adjustmentAmount))}</small>`;
+      return "";
+    }
+
+    function sumType(transactions, type) {
+      return transactions.filter(item => item.type === type).reduce((sum, item) => sum + parseAmount(item.amount), 0);
+    }
+
+    function groupExpenses(transactions) {
+      const grouped = new Map();
+      transactions.filter(item => item.type === "expense").forEach(item => {
+        grouped.set(item.category, (grouped.get(item.category) || 0) + parseAmount(item.amount));
+      });
+      return [...grouped.entries()].sort((a, b) => b[1] - a[1]);
+    }
+
+    function sortByDateDesc(a, b) {
+      return b.date.localeCompare(a.date) || String(b.createdAt || b.id || "").localeCompare(String(a.createdAt || a.id || ""));
+    }
+
+    function sortByDateAsc(a, b) {
+      return a.date.localeCompare(b.date) || String(a.createdAt || a.id || "").localeCompare(String(b.createdAt || b.id || ""));
+    }
+
+    function setThisMonth() {
+      const start = new Date(today.getFullYear(), today.getMonth(), 1);
+      const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      document.getElementById("plFrom").value = toISO(start);
+      document.getElementById("plTo").value = toISO(end);
+      renderPL();
+    }
+
+    function formatDate(value) {
+      if (!value) return "";
+      return new Date(value + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[char]));
+    }
+
+    function escapeAttribute(value) {
+      return escapeHTML(value).replace(/`/g, "&#096;");
+    }
+
+    async function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const preview = document.getElementById("photoPreview");
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+      document.getElementById("ocrStatus").textContent = "Reading image...";
+
+      try {
+        const text = await readTextFromImage(file);
+        if (text.trim()) {
+          document.getElementById("photoText").value = text.trim();
+          document.getElementById("ocrStatus").textContent = "Text found. Review it, then import the rows.";
+          parsePhotoText();
+        } else {
+          document.getElementById("ocrStatus").textContent = "First scan found nothing. Trying stronger OCR...";
+          const fallbackText = await readTextWithTesseract(file);
+          if (fallbackText.trim()) {
+            document.getElementById("photoText").value = cleanupOCRText(fallbackText);
+            document.getElementById("ocrStatus").textContent = "Stronger OCR found text. Review it, then import the rows.";
+            parsePhotoText();
+          } else {
+            document.getElementById("ocrStatus").textContent = "No text was detected. Type the list here, one person and amount per line.";
+          }
+        }
+      } catch {
+        try {
+          document.getElementById("ocrStatus").textContent = "Trying stronger OCR...";
+          const fallbackText = await readTextWithTesseract(file);
+          if (fallbackText.trim()) {
+            document.getElementById("photoText").value = cleanupOCRText(fallbackText);
+            document.getElementById("ocrStatus").textContent = "Text found. Review it, then import the rows.";
+            parsePhotoText();
+          } else {
+            document.getElementById("ocrStatus").textContent = "No text was detected. Type the list here, one person and amount per line.";
+          }
+        } catch {
+          document.getElementById("ocrStatus").textContent = "OCR could not run. Check internet, or type the list here, one person and amount per line.";
+        }
+      }
+    }
+
+    async function readTextFromImage(file) {
+      if (!("TextDetector" in window)) return "";
+      const detector = new TextDetector();
+      const bitmap = await createImageBitmap(file);
+      const results = await detector.detect(bitmap);
+      return results.map(item => item.rawValue || item.detectedText || "").filter(Boolean).join("\n");
+    }
+
+    async function readTextWithTesseract(file) {
+      await loadTesseract();
+      const image = await prepareOCRImage(file);
+      const result = await Tesseract.recognize(image, "eng", {
+        logger: message => {
+          if (message.status === "recognizing text") {
+            const progress = Math.round((message.progress || 0) * 100);
+            document.getElementById("ocrStatus").textContent = `Reading image... ${progress}%`;
+          }
+        }
+      });
+      return result.data.text || "";
+    }
+
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve();
+      if (tesseractReady) return tesseractReady;
+      tesseractReady = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+      return tesseractReady;
+    }
+
+    async function prepareOCRImage(file) {
+      const bitmap = await createImageBitmap(file);
+      const maxWidth = 1600;
+      const scale = Math.min(2, maxWidth / bitmap.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = image.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        const boosted = gray > 168 ? 255 : Math.max(0, gray - 35);
+        data[i] = boosted;
+        data[i + 1] = boosted;
+        data[i + 2] = boosted;
+      }
+      ctx.putImageData(image, 0, 0);
+      return canvas;
+    }
+
+    function cleanupOCRText(text) {
+      return text
+        .split(/\r?\n/)
+        .map(line => line.replace(/[|_]+/g, " ").replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .join("\n");
+    }
+
+    function parsePhotoText() {
+      const lines = document.getElementById("photoText").value.split(/\r?\n/);
+      photoImportRows = lines.flatMap(parseDebtLine).filter(Boolean);
+      renderPhotoRows();
+      document.getElementById("ocrStatus").textContent = photoImportRows.length
+        ? `${photoImportRows.length} row${photoImportRows.length === 1 ? "" : "s"} ready to import.`
+        : "No person and amount pairs found yet.";
+    }
+
+    function parseDebtLine(line) {
+      const cleaned = line.trim().replace(/\s+/g, " ");
+      if (!cleaned) return null;
+      const pieces = cleaned.match(/(.+?)\s+(?:L\.?|HNL|LPS)?\s*([0-9]+(?:[,.][0-9]{1,2})?)(?=\s|$)/gi);
+      const candidates = pieces && pieces.length > 1 ? pieces : [cleaned];
+      return candidates.map(candidate => {
+        const match = candidate.match(/^(.*?)[\s:-]+(?:L\.?|HNL|LPS)?\s*([0-9]+(?:[,.][0-9]{1,2})?)\s*$/i);
+        if (!match) return null;
+        const name = match[1]
+          .replace(/total|comida|bebidas?|date|fecha/gi, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const amount = parseAmount(match[2]);
+        if (!name || amount <= 0) return null;
+        return { name, amount, date: todayISO };
+      });
+    }
+
+    function updatePhotoRow(index, field, value) {
+      if (!photoImportRows[index]) return;
+      photoImportRows[index][field] = field === "amount" ? parseAmount(value) : value;
+      renderPhotoRows();
+    }
+
+    function removePhotoRow(index) {
+      photoImportRows.splice(index, 1);
+      renderPhotoRows();
+    }
+
+    function clearPhotoImport() {
+      photoImportRows = [];
+      document.getElementById("photoText").value = "";
+      document.getElementById("photoFile").value = "";
+      document.getElementById("photoPreview").removeAttribute("src");
+      document.getElementById("photoPreview").style.display = "none";
+      document.getElementById("ocrStatus").textContent = "Use a clear photo where each line has a person and amount, like: Maria 45, Jose L 30, Ana 120. If the first scan finds nothing, the app will try a stronger OCR scan using the internet.";
+      renderPhotoRows();
+    }
+
+    function importPhotoRows() {
+      const validRows = photoImportRows.filter(row => row.name && parseAmount(row.amount) > 0);
+      if (!validRows.length) return;
+      validRows.forEach(row => {
+        state.debts.push({
+          id: uid(),
+          name: row.name.trim(),
+          amount: parseAmount(row.amount),
+          paid: 0,
+          date: row.date || todayISO,
+          note: "Photo import"
+        });
+      });
+      saveState();
+      clearPhotoImport();
+      showView("debts");
+      render();
+    }
+
+    function printCustomerBalanceByDebt(id) {
+      const debt = state.debts.find(item => item.id === id);
+      if (!debt) return;
+      printCustomerBalance(debt.name);
+    }
+
+    function printCustomerBalance(name) {
+      const debts = state.debts.filter(debt => debt.name.toLowerCase() === name.toLowerCase() && debtBalance(debt) > 0);
+      const total = debts.reduce((sum, debt) => sum + debtBalance(debt), 0);
+      printSheet(`
+        <p>Customer balance statement</p>
+        <p><strong>Customer:</strong> ${escapeHTML(name)}</p>
+        <p><strong>Date:</strong> ${formatDate(todayISO)}</p>
+        <div class="print-total">Amount owed: ${money.format(total)}</div>
+        <p>Please pay this balance when possible. Thank you.</p>
+      `);
+    }
+
+    function printAllOpenBalances() {
+      const balances = customerBalances();
+      if (!balances.length) return;
+      printSheet(`
+        <p>Open customer balances as of ${formatDate(todayISO)}</p>
+        <table>
+          <thead><tr><th>Customer</th><th style="text-align:right">Amount owed</th></tr></thead>
+          <tbody>
+            ${balances.map(row => `<tr><td>${escapeHTML(row.name)}</td><td style="text-align:right">${money.format(row.total)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `);
+    }
+
+    function printCashBoxReport() {
+      const latestCount = latestCashCount();
+      const expected = expectedCashBoxTotal();
+      const todayEntries = state.cashBox.filter(entry => entry.date === todayISO);
+      const todayIn = todayEntries.filter(entry => entry.kind === "in").reduce((sum, entry) => sum + parseAmount(entry.amount), 0);
+      const todayOut = todayEntries.filter(entry => entry.kind === "out").reduce((sum, entry) => sum + parseAmount(entry.amount), 0);
+      const entries = cashEntriesWithRunning().sort(sortByDateDesc);
+      printSheet(`
+        <p>Cash box report as of ${formatDate(todayISO)}</p>
+        <table>
+          <tbody>
+            <tr><td><strong>Latest counted box</strong></td><td style="text-align:right">${money.format(latestCount ? latestCount.amount : 0)}</td></tr>
+            <tr><td><strong>Latest count date</strong></td><td style="text-align:right">${latestCount ? formatDate(latestCount.date) : "No count recorded"}</td></tr>
+            <tr><td><strong>Expected in box</strong></td><td style="text-align:right">${money.format(expected)}</td></tr>
+            <tr><td><strong>Cash in today</strong></td><td style="text-align:right">${money.format(todayIn)}</td></tr>
+            <tr><td><strong>Cash out today</strong></td><td style="text-align:right">${money.format(todayOut)}</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Cash box log</strong></p>
+        <table>
+          <thead><tr><th>Date</th><th>Entry</th><th>Note</th><th style="text-align:right">Amount</th><th style="text-align:right">Running box</th></tr></thead>
+          <tbody>
+            ${entries.length ? entries.map(entry => `
+              <tr>
+                <td>${formatDate(entry.date)}</td>
+                <td>${cashEntryLabel(entry)}</td>
+                <td>${escapeHTML(entry.note || "")}${entry.expenseTransactionId ? " (also in expenses)" : ""}${entry.adjustmentTransactionId ? ` (${entry.adjustmentAmount > 0 ? "added profit" : "added loss"} ${money.format(Math.abs(entry.adjustmentAmount))})` : ""}</td>
+                <td style="text-align:right">${cashSignedAmount(entry)}</td>
+                <td style="text-align:right">${money.format(entry.running)}</td>
+              </tr>
+            `).join("") : `<tr><td colspan="5">No cash box records yet</td></tr>`}
+          </tbody>
+        </table>
+      `);
+    }
+
+    function customerBalances() {
+      return customerDebtSummaries()
+        .filter(customer => customer.balance > 0)
+        .map(customer => ({
+          name: customer.name,
+          total: customer.balance,
+          count: customer.count,
+          latestNote: customer.latestNote
+        }))
+        .sort((a, b) => b.total - a.total);
+    }
+
+    function customerDebtSummaries() {
+      const grouped = new Map();
+      state.debts.forEach(debt => {
+        const balance = debtBalance(debt);
+        const key = debt.name.toLowerCase();
+        const current = grouped.get(key) || {
+          name: debt.name,
+          original: 0,
+          paid: 0,
+          balance: 0,
+          count: 0,
+          latestDate: debt.date,
+          latestNote: debt.note || ""
+        };
+        current.original += parseAmount(debt.amount);
+        current.paid += parseAmount(debt.paid || 0);
+        current.balance += balance;
+        if (balance > 0) current.count += 1;
+        if (!current.latestDate || sortByDateDesc(debt, { date: current.latestDate }) < 0) {
+          current.latestDate = debt.date;
+          current.latestNote = debt.note || "";
+        }
+        grouped.set(key, current);
+      });
+      return [...grouped.values()];
+    }
+
+    function uniqueCustomerNames(debts) {
+      const names = new Map();
+      debts.forEach(debt => {
+        const name = debt.name.trim();
+        if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+      });
+      return [...names.values()].sort((a, b) => a.localeCompare(b));
+    }
+
+    function openDebtsForCustomer(name) {
+      return state.debts
+        .filter(debt => debt.name.toLowerCase() === name.toLowerCase() && debtBalance(debt) > 0)
+        .sort(sortByDateDesc);
+    }
+
+    function customerBalance(name) {
+      return openDebtsForCustomer(name).reduce((sum, debt) => sum + debtBalance(debt), 0);
+    }
+
+    async function printSheet(html) {
+      const sheet = document.getElementById("printSheet");
+      await preloadImage(LOGO_SRC);
+      sheet.innerHTML = `
+        <div class="print-brand">
+          <img src="${LOGO_SRC}" alt="La Caseta logo" />
+          <div>
+            <h1>La Caseta</h1>
+            <p>Cafeteria ledger</p>
+          </div>
+        </div>
+        ${html}
+      `;
+      document.body.classList.add("printing");
+      await waitForPrintImages(sheet);
+      window.onafterprint = () => document.body.classList.remove("printing");
+      setTimeout(() => window.print(), 100);
+      setTimeout(() => document.body.classList.remove("printing"), 1400);
+    }
+
+    function preloadImage(src) {
+      return new Promise(resolve => {
+        const image = new Image();
+        image.onload = resolve;
+        image.onerror = resolve;
+        image.src = src;
+      });
+    }
+
+    function waitForPrintImages(sheet) {
+      const images = [...sheet.querySelectorAll("img")];
+      return Promise.all(images.map(image => {
+        if (image.complete && image.naturalWidth) return Promise.resolve();
+        if (image.decode) return image.decode().catch(() => {});
+        return new Promise(resolve => {
+          image.onload = resolve;
+          image.onerror = resolve;
+        });
+      }));
+    }
+
+    async function askConfirm(title, message) {
+      const dialog = document.getElementById("confirmDialog");
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      dialog.showModal();
+      return new Promise(resolve => {
+        document.getElementById("cancelConfirm").onclick = () => { dialog.close(); resolve(false); };
+        document.getElementById("okConfirm").onclick = () => { dialog.close(); resolve(true); };
+      });
+    }
+
+    async function deleteDebt(id) {
+      const debt = state.debts.find(item => item.id === id);
+      if (!debt || !await askConfirm("Delete debt", `Delete ${debt.name}'s debt record?`)) return;
+      state.debts = state.debts.filter(item => item.id !== id);
+      saveState();
+      render();
+    }
+
+    async function deleteCustomerDebts(name) {
+      if (!await askConfirm("Delete customer debts", `Delete all debt records for ${name}?`)) return;
+      state.debts = state.debts.filter(item => item.name.toLowerCase() !== name.toLowerCase());
+      saveState();
+      render();
+    }
+
+    async function deleteTransaction(id) {
+      const transaction = state.transactions.find(item => item.id === id);
+      if (!transaction || !await askConfirm("Delete entry", `Delete "${transaction.description}"?`)) return;
+      if (transaction.source?.type === "cashBox" && transaction.source.cashBoxId) {
+        const entry = state.cashBox.find(item => item.id === transaction.source.cashBoxId);
+        if (entry?.expenseTransactionId === transaction.id) {
+          delete entry.expenseTransactionId;
+        } else if (entry?.adjustmentTransactionId === transaction.id) {
+          delete entry.adjustmentTransactionId;
+          delete entry.adjustmentAmount;
+        } else if (entry?.transactionId === transaction.id) {
+          state.cashBox = state.cashBox.filter(item => item.id !== transaction.source.cashBoxId);
+        }
+      }
+      if (Array.isArray(transaction.allocations) && transaction.allocations.length && transaction.type === "income") {
+        transaction.allocations.forEach(allocation => {
+          const debt = state.debts.find(item => item.id === allocation.debtId);
+          if (debt) debt.paid = Math.max(0, parseAmount((debt.paid || 0) - allocation.amount));
+        });
+      } else if (transaction.linkedDebtId && transaction.type === "income") {
+        const debt = state.debts.find(item => item.id === transaction.linkedDebtId);
+        if (debt) debt.paid = Math.max(0, parseAmount((debt.paid || 0) - transaction.amount));
+      }
+      state.transactions = state.transactions.filter(item => item.id !== id);
+      saveState();
+      render();
+    }
+
+    async function deleteCashEntry(id) {
+      const entry = state.cashBox.find(item => item.id === id);
+      if (!entry || !await askConfirm("Delete cash box entry", `Delete this ${cashEntryLabel(entry).toLowerCase()} entry?`)) return;
+      if (entry.expenseTransactionId) {
+        state.transactions = state.transactions.filter(item => item.id !== entry.expenseTransactionId);
+      }
+      if (entry.adjustmentTransactionId) {
+        state.transactions = state.transactions.filter(item => item.id !== entry.adjustmentTransactionId);
+      }
+      if (entry.transactionId) {
+        const transaction = state.transactions.find(item => item.id === entry.transactionId);
+        if (transaction?.source?.cashBoxId === entry.id) delete transaction.source;
+      }
+      state.cashBox = state.cashBox.filter(item => item.id !== id);
+      saveState();
+      render();
+    }
+
+    function markDebtPaid(id) {
+      const debt = state.debts.find(item => item.id === id);
+      if (!debt) return;
+      const balance = debtBalance(debt);
+      if (balance <= 0) return;
+      debt.paid = debt.amount;
+      addTransaction("income", balance, "Debt payment", `${debt.name} paid in full`, todayISO, debt.id);
+      saveState();
+      render();
+    }
+
+    function markCustomerPaid(name) {
+      const debts = openDebtsForCustomer(name);
+      const balance = debts.reduce((sum, debt) => sum + debtBalance(debt), 0);
+      if (balance <= 0) return;
+      const allocations = [];
+      debts.forEach(debt => {
+        const amount = debtBalance(debt);
+        debt.paid = debt.amount;
+        allocations.push({ debtId: debt.id, amount });
+      });
+      addTransaction("income", balance, "Debt payment", `${name} paid in full`, todayISO, null, allocations);
+      saveState();
+      render();
+    }
+
+    function exportBackup() {
+      const data = JSON.stringify({ exportedAt: new Date().toISOString(), ...state }, null, 2);
+      document.getElementById("backupText").value = data;
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `la-caseta-backup-${todayISO}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.debts) || !Array.isArray(data.transactions)) throw new Error("Bad backup");
+          if (!await askConfirm("Import backup", "Replace the current records with this backup?")) return;
+          state.debts = data.debts;
+          state.transactions = data.transactions;
+          state.cashBox = Array.isArray(data.cashBox) ? data.cashBox : [];
+          saveState();
+          render();
+        } catch {
+          alert("That backup file could not be imported.");
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>
