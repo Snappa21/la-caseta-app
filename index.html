@@ -815,6 +815,22 @@
             </table>
           </div>
         </div>
+
+        <div class="panel" id="customerHistoryPanel">
+          <div class="panel-head">
+            <h3>Customer Daily History</h3>
+            <div class="toolbar">
+              <label>Customer<input id="historyCustomer" list="customerSuggestions" placeholder="Start typing a name" /></label>
+              <button class="secondary" id="clearHistoryBtn" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th class="amount">Added</th><th>Note</th><th>Actions</th></tr></thead>
+              <tbody id="historyTable"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section class="view" id="money">
@@ -1255,6 +1271,8 @@
 
     function setupFilters() {
       document.getElementById("debtSearch").addEventListener("input", renderDebts);
+      document.getElementById("historyCustomer").addEventListener("input", renderCustomerHistory);
+      document.getElementById("clearHistoryBtn").addEventListener("click", clearCustomerHistory);
       document.getElementById("transactionSearch").addEventListener("input", renderTransactions);
       document.getElementById("cashSearch").addEventListener("input", renderCashBox);
       document.getElementById("plFrom").addEventListener("change", renderPL);
@@ -1422,6 +1440,7 @@
       renderDashboard();
       renderDebts();
       renderCustomerSuggestions();
+      renderCustomerHistory();
       renderTransactions();
       renderPL();
       renderPhotoRows();
@@ -1473,12 +1492,53 @@
           <td class="amount">${money.format(debt.paid)}</td>
           <td class="amount"><strong>${money.format(debt.balance)}</strong></td>
           <td class="actions">
+            <button class="secondary" title="View history" onclick="showCustomerHistory(decodeURIComponent('${encodeURIComponent(debt.name)}'))">History</button>
             <button class="secondary" title="Print balance" onclick="printCustomerBalance(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Print</button>
             <button class="secondary" title="Mark paid" onclick="markCustomerPaid(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Paid</button>
             <button class="danger" title="Delete" onclick="deleteCustomerDebts(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Delete</button>
           </td>
         </tr>
       `, 7);
+    }
+
+    function showCustomerHistory(name) {
+      document.getElementById("historyCustomer").value = name;
+      showView("debts");
+      renderCustomerHistory();
+      document.getElementById("customerHistoryPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function clearCustomerHistory() {
+      document.getElementById("historyCustomer").value = "";
+      renderCustomerHistory();
+    }
+
+    function renderCustomerHistory() {
+      const name = document.getElementById("historyCustomer").value.trim();
+      if (!name) {
+        fillRows("historyTable", [], () => "", 4);
+        return;
+      }
+      const days = customerDailyAdditions(name);
+      const rows = days.flatMap(day => [
+        { type: "day", ...day },
+        ...day.entries.map(entry => ({ type: "entry", ...entry }))
+      ]);
+      fillRows("historyTable", rows, row => row.type === "day" ? `
+        <tr>
+          <td><strong>${formatDate(row.date)}</strong></td>
+          <td class="amount"><strong>${money.format(row.added)}</strong></td>
+          <td>${row.count} ${row.count === 1 ? "entry" : "entries"}</td>
+          <td></td>
+        </tr>
+      ` : `
+        <tr>
+          <td><small>${formatDate(row.date)}</small></td>
+          <td class="amount">${money.format(row.amount)}</td>
+          <td>${escapeHTML(row.note || "")}</td>
+          <td><button class="danger" title="Delete" onclick="deleteDebt('${row.id}')">Delete</button></td>
+        </tr>
+      `, 4);
     }
 
     function renderCustomerSuggestions() {
@@ -1955,6 +2015,34 @@
       return [...grouped.values()];
     }
 
+    function customerDailyAdditions(name) {
+      const grouped = new Map();
+      state.debts
+        .filter(debt => debt.name.toLowerCase() === name.toLowerCase())
+        .forEach(debt => {
+          const current = grouped.get(debt.date) || {
+            date: debt.date,
+            added: 0,
+            count: 0,
+            latestNote: debt.note || "",
+            entries: []
+          };
+          current.added += parseAmount(debt.amount);
+          current.count += 1;
+          current.entries.push({
+            id: debt.id,
+            date: debt.date,
+            amount: parseAmount(debt.amount),
+            note: debt.note || ""
+          });
+          if (debt.note) current.latestNote = debt.note;
+          grouped.set(debt.date, current);
+        });
+      return [...grouped.values()]
+        .map(day => ({ ...day, entries: day.entries.sort(sortByDateDesc) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
     function uniqueCustomerNames(debts) {
       const names = new Map();
       debts.forEach(debt => {
@@ -2147,6 +2235,20 @@
       };
       reader.readAsText(file);
     }
+
+    Object.assign(window, {
+      showCustomerHistory,
+      printCustomerBalance,
+      printCustomerBalanceByDebt,
+      markCustomerPaid,
+      markDebtPaid,
+      deleteCustomerDebts,
+      deleteDebt,
+      deleteTransaction,
+      deleteCashEntry,
+      updatePhotoRow,
+      removePhotoRow
+    });
   </script>
 </body>
 </html>
