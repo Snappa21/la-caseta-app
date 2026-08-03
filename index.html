@@ -648,6 +648,7 @@
         <button data-view-button="photo">Photo Import</button>
         <button data-view-button="money">Income & Expenses</button>
         <button data-view-button="cashbox">Cash Box</button>
+        <button data-view-button="inventory">Inventory</button>
         <button data-view-button="backup">Backup</button>
       </nav>
       <div class="sync-status" id="syncStatus">Not synced</div>
@@ -976,6 +977,109 @@
         </div>
       </section>
 
+      <section class="view" id="inventory">
+        <section class="stats" aria-label="Inventory summary">
+          <div class="stat">
+            <span>Inventory items</span>
+            <strong id="inventoryItemCount">0</strong>
+            <small>Products being tracked</small>
+          </div>
+          <div class="stat">
+            <span>Low stock</span>
+            <strong class="expense" id="inventoryLowCount">0</strong>
+            <small>At or below minimum</small>
+          </div>
+          <div class="stat">
+            <span>Units in today</span>
+            <strong class="income" id="inventoryTodayIn">0</strong>
+            <small>Restocked or found</small>
+          </div>
+          <div class="stat">
+            <span>Units out today</span>
+            <strong class="expense" id="inventoryTodayOut">0</strong>
+            <small>Used, sold, missing</small>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Add Inventory Item</h3></div>
+            <div class="panel-body">
+              <form id="inventoryItemForm" class="form-grid">
+                <label>Item name<input required name="name" autocomplete="off" placeholder="Horchata, Coke, Water" /></label>
+                <div class="form-row">
+                  <label>Category<input name="category" autocomplete="off" placeholder="Frescos, soda, water" /></label>
+                  <label>Unit<input name="unit" autocomplete="off" placeholder="bottles, bags, units" /></label>
+                </div>
+                <div class="form-row">
+                  <label>Starting stock<input required name="stock" type="number" min="0" step="1" value="0" /></label>
+                  <label>Minimum stock<input name="minStock" type="number" min="0" step="1" value="0" /></label>
+                </div>
+                <button type="submit">Add Item</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Stock Movement</h3></div>
+            <div class="panel-body">
+              <form id="inventoryMoveForm" class="form-grid">
+                <label>Item<select required name="itemId" id="inventoryMoveItem"></select></label>
+                <div class="form-row">
+                  <label>Type<select required name="type"><option value="in">Stock In</option><option value="out">Stock Out</option><option value="count">Count / Adjust</option></select></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <div class="form-row">
+                  <label>Quantity<input required name="quantity" type="number" min="0" step="1" /></label>
+                  <label>Reason<input name="note" autocomplete="off" placeholder="Sold, missing, restock, inventory count" /></label>
+                </div>
+                <button type="submit">Save Movement</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Inventory</h3>
+            <div class="toolbar">
+              <button class="secondary" id="printInventorySheetBtn" type="button">Print Inventory Count Sheet</button>
+              <label>Search<input id="inventorySearch" placeholder="Item or category" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>Category</th><th class="amount">Stock</th><th class="amount">Minimum</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="inventoryTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Upload Filled Sheet</h3></div>
+            <div class="panel-body form-grid">
+              <label>Photo of count sheet<input id="inventorySheetFile" type="file" accept="image/*" /></label>
+              <textarea id="inventorySheetText" placeholder="Horchata 12&#10;Coke 24&#10;Water 8"></textarea>
+              <div class="actions">
+                <button id="parseInventorySheetBtn" type="button">Find Counts</button>
+                <button class="secondary" id="applyInventoryCountsBtn" type="button">Apply Counts</button>
+              </div>
+              <p class="hint" id="inventorySheetStatus">Upload a clear photo or type item counts manually.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Detected Counts</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Item</th><th class="amount">Count</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="inventorySheetRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="view" id="backup">
         <div class="panel">
           <div class="panel-head"><h3>Backup And Restore</h3></div>
@@ -1015,6 +1119,7 @@
     const today = new Date();
     const todayISO = toISO(today);
     let photoImportRows = [];
+    let inventorySheetRows = [];
     let tesseractReady;
     let currentUser = null;
     let cloudReady = false;
@@ -1027,6 +1132,7 @@
       photo: "Photo Import",
       money: "Income, Expenses & P&L",
       cashbox: "Cash Box",
+      inventory: "Inventory",
       backup: "Backup"
     };
 
@@ -1051,13 +1157,15 @@
     window.addEventListener("focus", refreshCloudState);
 
     function loadState() {
-      const fallback = { debts: [], transactions: [], cashBox: [] };
+      const fallback = { debts: [], transactions: [], cashBox: [], inventory: [], inventoryLog: [] };
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || fallback;
         return {
           debts: Array.isArray(saved.debts) ? saved.debts : [],
           transactions: Array.isArray(saved.transactions) ? saved.transactions : [],
-          cashBox: Array.isArray(saved.cashBox) ? saved.cashBox : []
+          cashBox: Array.isArray(saved.cashBox) ? saved.cashBox : [],
+          inventory: Array.isArray(saved.inventory) ? saved.inventory : [],
+          inventoryLog: Array.isArray(saved.inventoryLog) ? saved.inventoryLog : []
         };
       } catch {
         return fallback;
@@ -1135,7 +1243,9 @@
       return {
         debts: Array.isArray(input.debts) ? input.debts : [],
         transactions: Array.isArray(input.transactions) ? input.transactions : [],
-        cashBox: Array.isArray(input.cashBox) ? input.cashBox : []
+        cashBox: Array.isArray(input.cashBox) ? input.cashBox : [],
+        inventory: Array.isArray(input.inventory) ? input.inventory : [],
+        inventoryLog: Array.isArray(input.inventoryLog) ? input.inventoryLog : []
       };
     }
 
@@ -1144,6 +1254,8 @@
       state.debts = normalized.debts;
       state.transactions = normalized.transactions;
       state.cashBox = normalized.cashBox;
+      state.inventory = normalized.inventory;
+      state.inventoryLog = normalized.inventoryLog;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -1257,6 +1369,12 @@
       document.getElementById("cashMoveForm").addEventListener("submit", handleCashMoveSubmit);
       document.getElementById("cashMoveType").addEventListener("change", updateCashExpenseControls);
       document.getElementById("cashAlsoExpense").addEventListener("change", updateCashExpenseControls);
+      document.getElementById("inventoryItemForm").addEventListener("submit", handleInventoryItemSubmit);
+      document.getElementById("inventoryMoveForm").addEventListener("submit", handleInventoryMoveSubmit);
+      document.getElementById("printInventorySheetBtn").addEventListener("click", printInventorySheet);
+      document.getElementById("inventorySheetFile").addEventListener("change", handleInventorySheetUpload);
+      document.getElementById("parseInventorySheetBtn").addEventListener("click", parseInventorySheetText);
+      document.getElementById("applyInventoryCountsBtn").addEventListener("click", applyInventoryCounts);
       document.getElementById("photoFile").addEventListener("change", handlePhotoUpload);
       document.getElementById("parsePhotoBtn").addEventListener("click", parsePhotoText);
       document.getElementById("clearPhotoBtn").addEventListener("click", clearPhotoImport);
@@ -1275,6 +1393,7 @@
       document.getElementById("clearHistoryBtn").addEventListener("click", clearCustomerHistory);
       document.getElementById("transactionSearch").addEventListener("input", renderTransactions);
       document.getElementById("cashSearch").addEventListener("input", renderCashBox);
+      document.getElementById("inventorySearch").addEventListener("input", renderInventory);
       document.getElementById("plFrom").addEventListener("change", renderPL);
       document.getElementById("plTo").addEventListener("change", renderPL);
       document.getElementById("thisMonthBtn").addEventListener("click", setThisMonth);
@@ -1435,6 +1554,67 @@
       });
     }
 
+    function handleInventoryItemSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const item = {
+        id: uid(),
+        name: data.get("name").trim(),
+        category: (data.get("category") || "Frescos").trim(),
+        unit: (data.get("unit") || "units").trim(),
+        stock: parseAmount(data.get("stock")),
+        minStock: parseAmount(data.get("minStock")),
+        createdAt: new Date().toISOString()
+      };
+      state.inventory.push(item);
+      state.inventoryLog.push({
+        id: uid(),
+        itemId: item.id,
+        type: "count",
+        quantity: item.stock,
+        date: todayISO,
+        note: "Starting stock",
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      form.reset();
+      form.querySelector("[name=stock]").value = "0";
+      form.querySelector("[name=minStock]").value = "0";
+      render();
+    }
+
+    function handleInventoryMoveSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const item = state.inventory.find(entry => entry.id === data.get("itemId"));
+      if (!item) return;
+      applyInventoryMovement(item, data.get("type"), parseAmount(data.get("quantity")), data.get("date"), (data.get("note") || "").trim());
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      render();
+    }
+
+    function applyInventoryMovement(item, type, quantity, date, note) {
+      const previous = parseAmount(item.stock);
+      if (type === "in") item.stock = parseAmount(previous + quantity);
+      if (type === "out") item.stock = Math.max(0, parseAmount(previous - quantity));
+      if (type === "count") item.stock = parseAmount(quantity);
+      state.inventoryLog.push({
+        id: uid(),
+        itemId: item.id,
+        type,
+        quantity,
+        previous,
+        stockAfter: item.stock,
+        date,
+        note,
+        createdAt: new Date().toISOString()
+      });
+    }
+
     function render() {
       renderStats();
       renderDashboard();
@@ -1445,6 +1625,7 @@
       renderPL();
       renderPhotoRows();
       renderCashBox();
+      renderInventory();
     }
 
     function renderStats() {
@@ -1602,6 +1783,48 @@
           <td><button class="danger" title="Delete" onclick="deleteCashEntry('${entry.id}')">Delete</button></td>
         </tr>
       `, 6);
+    }
+
+    function renderInventory() {
+      const query = document.getElementById("inventorySearch").value.toLowerCase();
+      const items = [...state.inventory]
+        .filter(item => `${item.name} ${item.category}`.toLowerCase().includes(query))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const lowCount = state.inventory.filter(item => parseAmount(item.stock) <= parseAmount(item.minStock)).length;
+      const todayLog = state.inventoryLog.filter(entry => entry.date === todayISO);
+      const todayIn = todayLog.filter(entry => entry.type === "in").reduce((sum, entry) => sum + parseAmount(entry.quantity), 0);
+      const todayOut = todayLog.filter(entry => entry.type === "out").reduce((sum, entry) => sum + parseAmount(entry.quantity), 0);
+
+      document.getElementById("inventoryItemCount").textContent = state.inventory.length;
+      document.getElementById("inventoryLowCount").textContent = lowCount;
+      document.getElementById("inventoryTodayIn").textContent = todayIn;
+      document.getElementById("inventoryTodayOut").textContent = todayOut;
+      document.getElementById("inventoryMoveItem").innerHTML = state.inventory.length
+        ? [...state.inventory].sort((a, b) => a.name.localeCompare(b.name)).map(item => `<option value="${item.id}">${escapeHTML(item.name)} - ${item.stock} ${escapeHTML(item.unit)}</option>`).join("")
+        : `<option value="">No items yet</option>`;
+
+      fillRows("inventoryTable", items, item => `
+        <tr>
+          <td><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.unit || "units")}</small></td>
+          <td>${escapeHTML(item.category || "")}</td>
+          <td class="amount"><strong>${item.stock}</strong></td>
+          <td class="amount">${item.minStock || 0}</td>
+          <td><span class="status ${parseAmount(item.stock) <= parseAmount(item.minStock) ? "owed" : "paid"}">${parseAmount(item.stock) <= parseAmount(item.minStock) ? "Low" : "OK"}</span></td>
+          <td><button class="danger" onclick="deleteInventoryItem('${item.id}')">Delete</button></td>
+        </tr>
+      `, 6);
+      renderInventorySheetRows();
+    }
+
+    function renderInventorySheetRows() {
+      fillRows("inventorySheetRows", inventorySheetRows, (row, index) => `
+        <tr>
+          <td><input value="${escapeAttribute(row.name)}" onchange="updateInventorySheetRow(${index}, 'name', this.value)" /></td>
+          <td class="amount"><input type="number" min="0" step="1" value="${row.count}" onchange="updateInventorySheetRow(${index}, 'count', this.value)" /></td>
+          <td>${row.itemId ? "Matched" : "Needs item"}</td>
+          <td><button class="danger" onclick="removeInventorySheetRow(${index})">Remove</button></td>
+        </tr>
+      `, 4);
     }
 
     function renderPL() {
@@ -1976,6 +2199,93 @@
       `);
     }
 
+    function printInventorySheet() {
+      const items = [...state.inventory].sort((a, b) => (a.category || "").localeCompare(b.category || "") || a.name.localeCompare(b.name));
+      printSheet(`
+        <p>Inventory count sheet - ${formatDate(todayISO)}</p>
+        <table>
+          <thead><tr><th>Item</th><th>Category</th><th>Unit</th><th style="text-align:right">System stock</th><th style="text-align:right">Counted</th><th>Notes</th></tr></thead>
+          <tbody>
+            ${items.length ? items.map(item => `
+              <tr>
+                <td>${escapeHTML(item.name)}</td>
+                <td>${escapeHTML(item.category || "")}</td>
+                <td>${escapeHTML(item.unit || "units")}</td>
+                <td style="text-align:right">${item.stock}</td>
+                <td style="height:34px"></td>
+                <td></td>
+              </tr>
+            `).join("") : `<tr><td colspan="6">Add inventory items first</td></tr>`}
+          </tbody>
+        </table>
+      `, { orientation: "landscape" });
+    }
+
+    async function handleInventorySheetUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      document.getElementById("inventorySheetStatus").textContent = "Reading inventory sheet...";
+      try {
+        const text = cleanupOCRText(await readTextWithTesseract(file));
+        document.getElementById("inventorySheetText").value = text;
+        document.getElementById("inventorySheetStatus").textContent = "Text found. Review the counts before applying.";
+        parseInventorySheetText();
+      } catch {
+        document.getElementById("inventorySheetStatus").textContent = "Could not read the photo. Type the counts manually, one item per line.";
+      }
+    }
+
+    function parseInventorySheetText() {
+      inventorySheetRows = document.getElementById("inventorySheetText").value
+        .split(/\r?\n/)
+        .map(parseInventoryCountLine)
+        .filter(Boolean);
+      renderInventorySheetRows();
+      document.getElementById("inventorySheetStatus").textContent = inventorySheetRows.length
+        ? `${inventorySheetRows.length} count${inventorySheetRows.length === 1 ? "" : "s"} ready to apply.`
+        : "No item counts found yet.";
+    }
+
+    function parseInventoryCountLine(line) {
+      const cleaned = line.trim().replace(/\s+/g, " ");
+      if (!cleaned) return null;
+      const numbers = cleaned.match(/[0-9]+/g);
+      if (!numbers) return null;
+      const count = parseAmount(numbers[numbers.length - 1]);
+      const item = state.inventory.find(entry => cleaned.toLowerCase().includes(entry.name.toLowerCase()));
+      const fallbackName = cleaned.replace(/[0-9]+/g, "").replace(/\s+/g, " ").trim();
+      return { name: item?.name || fallbackName, count, itemId: item?.id || null };
+    }
+
+    function updateInventorySheetRow(index, field, value) {
+      if (!inventorySheetRows[index]) return;
+      inventorySheetRows[index][field] = field === "count" ? parseAmount(value) : value;
+      if (field === "name") inventorySheetRows[index].itemId = findInventoryItemByName(value)?.id || null;
+      renderInventorySheetRows();
+    }
+
+    function removeInventorySheetRow(index) {
+      inventorySheetRows.splice(index, 1);
+      renderInventorySheetRows();
+    }
+
+    function applyInventoryCounts() {
+      inventorySheetRows.forEach(row => {
+        const item = row.itemId ? state.inventory.find(entry => entry.id === row.itemId) : findInventoryItemByName(row.name);
+        if (!item) return;
+        applyInventoryMovement(item, "count", parseAmount(row.count), todayISO, "Uploaded inventory count sheet");
+      });
+      inventorySheetRows = [];
+      document.getElementById("inventorySheetText").value = "";
+      document.getElementById("inventorySheetStatus").textContent = "Counts applied.";
+      saveState();
+      render();
+    }
+
+    function findInventoryItemByName(name) {
+      return state.inventory.find(item => item.name.toLowerCase() === String(name).trim().toLowerCase());
+    }
+
     function customerBalances() {
       return customerDebtSummaries()
         .filter(customer => customer.balance > 0)
@@ -2062,8 +2372,9 @@
       return openDebtsForCustomer(name).reduce((sum, debt) => sum + debtBalance(debt), 0);
     }
 
-    async function printSheet(html) {
+    async function printSheet(html, options = {}) {
       const sheet = document.getElementById("printSheet");
+      setPrintPageStyle(options.orientation || "portrait");
       await preloadImage(LOGO_SRC);
       sheet.innerHTML = `
         <div class="print-brand">
@@ -2077,9 +2388,27 @@
       `;
       document.body.classList.add("printing");
       await waitForPrintImages(sheet);
-      window.onafterprint = () => document.body.classList.remove("printing");
+      window.onafterprint = () => {
+        document.body.classList.remove("printing");
+        setPrintPageStyle("portrait");
+      };
       setTimeout(() => window.print(), 100);
-      setTimeout(() => document.body.classList.remove("printing"), 1400);
+      setTimeout(() => {
+        document.body.classList.remove("printing");
+        setPrintPageStyle("portrait");
+      }, 1400);
+    }
+
+    function setPrintPageStyle(orientation) {
+      let style = document.getElementById("dynamicPrintStyle");
+      if (!style) {
+        style = document.createElement("style");
+        style.id = "dynamicPrintStyle";
+        document.head.appendChild(style);
+      }
+      style.textContent = orientation === "landscape"
+        ? "@media print { @page { size: landscape; margin: 0.35in; } }"
+        : "";
     }
 
     function preloadImage(src) {
@@ -2175,6 +2504,15 @@
       render();
     }
 
+    async function deleteInventoryItem(id) {
+      const item = state.inventory.find(entry => entry.id === id);
+      if (!item || !await askConfirm("Delete inventory item", `Delete ${item.name} from inventory?`)) return;
+      state.inventory = state.inventory.filter(entry => entry.id !== id);
+      state.inventoryLog = state.inventoryLog.filter(entry => entry.itemId !== id);
+      saveState();
+      render();
+    }
+
     function markDebtPaid(id) {
       const debt = state.debts.find(item => item.id === id);
       if (!debt) return;
@@ -2225,6 +2563,8 @@
           state.debts = data.debts;
           state.transactions = data.transactions;
           state.cashBox = Array.isArray(data.cashBox) ? data.cashBox : [];
+          state.inventory = Array.isArray(data.inventory) ? data.inventory : [];
+          state.inventoryLog = Array.isArray(data.inventoryLog) ? data.inventoryLog : [];
           saveState();
           render();
         } catch {
@@ -2247,7 +2587,10 @@
       deleteTransaction,
       deleteCashEntry,
       updatePhotoRow,
-      removePhotoRow
+      removePhotoRow,
+      deleteInventoryItem,
+      updateInventorySheetRow,
+      removeInventorySheetRow
     });
   </script>
 </body>
