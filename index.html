@@ -649,6 +649,7 @@
         <button data-view-button="money">Income & Expenses</button>
         <button data-view-button="cashbox">Cash Box</button>
         <button data-view-button="inventory">Inventory</button>
+        <button data-view-button="staff">Staff & Payroll</button>
         <button data-view-button="backup">Backup</button>
       </nav>
       <div class="sync-status" id="syncStatus">Not synced</div>
@@ -696,6 +697,7 @@
                   <label>Amount owed<input required name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" /></label>
                   <label>Date<input required name="date" type="date" /></label>
                 </div>
+                <label>Payment schedule<select name="paymentCycle"><option value="">Keep current / unassigned</option><option value="weekly">Weekly</option><option value="quincenal">Quincenal</option><option value="capitanes">Capitanes</option><option value="outsiders">Outsiders</option></select></label>
                 <label>Note<input name="note" autocomplete="off" placeholder="Optional" /></label>
                 <button type="submit">Add Debt</button>
               </form>
@@ -779,6 +781,7 @@
                   <label>Amount<input required name="amount" type="number" min="0.01" step="0.01" /></label>
                   <label>Date<input required name="date" type="date" /></label>
                 </div>
+                <label>Payment schedule<select name="paymentCycle"><option value="">Keep current / unassigned</option><option value="weekly">Weekly</option><option value="quincenal">Quincenal</option><option value="capitanes">Capitanes</option><option value="outsiders">Outsiders</option></select></label>
                 <label>Note<input name="note" autocomplete="off" /></label>
                 <button type="submit">Add Debt</button>
               </form>
@@ -806,12 +809,13 @@
             <h3>Debt Ledger</h3>
             <div class="toolbar">
               <button class="secondary" id="printAllDebtsBtn" type="button">Print Open Balances</button>
+              <label>Payment<select id="debtCycleFilter"><option value="all">All</option><option value="weekly">Weekly</option><option value="quincenal">Quincenal</option><option value="capitanes">Capitanes</option><option value="outsiders">Outsiders</option><option value="unassigned">Unassigned</option></select></label>
               <label>Search<input id="debtSearch" placeholder="Customer or note" /></label>
             </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Customer</th><th>Date</th><th>Note</th><th class="amount">Original</th><th class="amount">Paid</th><th class="amount">Balance</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Customer</th><th>Payment</th><th>Date</th><th>Note</th><th class="amount">Original</th><th class="amount">Paid</th><th class="amount">Balance</th><th>Actions</th></tr></thead>
               <tbody id="debtTable"></tbody>
             </table>
           </div>
@@ -929,6 +933,7 @@
                   <label>Date<input required name="date" type="date" /></label>
                   <label>Amount counted<input required name="amount" type="number" min="0" step="0.01" placeholder="0.00" /></label>
                 </div>
+                <label class="check-row"><input name="resetOnly" type="checkbox" /> Reset box baseline only, no profit/loss</label>
                 <label>Note<input name="note" autocomplete="off" placeholder="Morning count, closing count, etc." /></label>
                 <button type="submit">Save Count</button>
               </form>
@@ -1080,6 +1085,113 @@
         </div>
       </section>
 
+      <section class="view" id="staff">
+        <section class="stats" aria-label="Staff payroll summary">
+          <div class="stat">
+            <span>Workers</span>
+            <strong id="staffCount">0</strong>
+            <small>People on your team</small>
+          </div>
+          <div class="stat">
+            <span>Roles</span>
+            <strong id="roleCount">0</strong>
+            <small>Kitchen, cashier, helper, etc.</small>
+          </div>
+          <div class="stat">
+            <span>Payroll this month</span>
+            <strong class="expense" id="payrollMonthTotal">L 0.00</strong>
+            <small>Payments to workers</small>
+          </div>
+          <div class="stat">
+            <span>Paid today</span>
+            <strong class="expense" id="payrollTodayTotal">L 0.00</strong>
+            <small>Today's staff payments</small>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Add Role</h3></div>
+            <div class="panel-body">
+              <form id="roleForm" class="form-grid">
+                <label>Role name<input required name="name" autocomplete="off" placeholder="Kitchen, cashier, helper" /></label>
+                <label>Default pay<input name="defaultPay" type="number" min="0" step="0.01" placeholder="0.00" /></label>
+                <button type="submit">Add Role</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Add Worker</h3></div>
+            <div class="panel-body">
+              <form id="staffForm" class="form-grid">
+                <label>Worker name<input required name="name" autocomplete="off" placeholder="Name" /></label>
+                <label>Role<select required name="roleId" id="staffRoleSelect"></select></label>
+                <button type="submit">Add Worker</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>Pay Worker</h3></div>
+            <div class="panel-body">
+              <form id="staffPaymentForm" class="form-grid">
+                <label>Worker<select required name="staffId" id="staffPaymentWorker"></select></label>
+                <div class="form-row">
+                  <label>Amount<input required name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" /></label>
+                  <label>Date<input required name="date" type="date" /></label>
+                </div>
+                <label>Payment method<select required name="method"><option value="cash">Cash - remove from red box</option><option value="transfer">Transfer</option><option value="other">Other</option></select></label>
+                <label>Note<input name="note" autocomplete="off" placeholder="Shift, week, quincena" /></label>
+                <button type="submit">Save Payment</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Roles</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Role</th><th class="amount">Default pay</th><th>Actions</th></tr></thead>
+                <tbody id="roleTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Workers</h3>
+            <div class="toolbar">
+              <label>Search<input id="staffSearch" placeholder="Worker or role" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Worker</th><th>Role</th><th class="amount">Paid this month</th><th>Actions</th></tr></thead>
+              <tbody id="staffTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Staff Payment History</h3>
+            <div class="toolbar">
+              <label>Search<input id="staffPaymentSearch" placeholder="Worker, role, note" /></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Worker</th><th>Role</th><th>Method</th><th>Note</th><th class="amount">Amount</th><th>Actions</th></tr></thead>
+              <tbody id="staffPaymentTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <section class="view" id="backup">
         <div class="panel">
           <div class="panel-head"><h3>Backup And Restore</h3></div>
@@ -1103,6 +1215,21 @@
       <button class="secondary" id="cancelConfirm" type="button">Cancel</button>
       <button class="danger" id="okConfirm" type="button">Delete</button>
     </div>
+  </dialog>
+
+  <dialog id="customerDialog">
+    <form id="customerEditForm">
+      <div class="panel-head"><h3>Edit Customer</h3></div>
+      <div class="panel-body form-grid">
+        <input type="hidden" name="oldName" />
+        <label>Customer name<input required name="name" autocomplete="off" /></label>
+        <label>Payment schedule<select name="paymentCycle"><option value="unassigned">Unassigned</option><option value="weekly">Weekly</option><option value="quincenal">Quincenal</option><option value="capitanes">Capitanes</option><option value="outsiders">Outsiders</option></select></label>
+      </div>
+      <div class="dialog-foot">
+        <button class="secondary" id="cancelCustomerEdit" type="button">Cancel</button>
+        <button type="submit">Save Customer</button>
+      </div>
+    </form>
   </dialog>
 
   <section class="print-sheet" id="printSheet" aria-hidden="true"></section>
@@ -1133,6 +1260,7 @@
       money: "Income, Expenses & P&L",
       cashbox: "Cash Box",
       inventory: "Inventory",
+      staff: "Staff & Payroll",
       backup: "Backup"
     };
 
@@ -1157,7 +1285,7 @@
     window.addEventListener("focus", refreshCloudState);
 
     function loadState() {
-      const fallback = { debts: [], transactions: [], cashBox: [], inventory: [], inventoryLog: [] };
+      const fallback = { debts: [], transactions: [], cashBox: [], inventory: [], inventoryLog: [], customerProfiles: {}, staffRoles: [], staff: [], staffPayments: [] };
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || fallback;
         return {
@@ -1165,7 +1293,11 @@
           transactions: Array.isArray(saved.transactions) ? saved.transactions : [],
           cashBox: Array.isArray(saved.cashBox) ? saved.cashBox : [],
           inventory: Array.isArray(saved.inventory) ? saved.inventory : [],
-          inventoryLog: Array.isArray(saved.inventoryLog) ? saved.inventoryLog : []
+          inventoryLog: Array.isArray(saved.inventoryLog) ? saved.inventoryLog : [],
+          customerProfiles: saved.customerProfiles && typeof saved.customerProfiles === "object" ? saved.customerProfiles : {},
+          staffRoles: Array.isArray(saved.staffRoles) ? saved.staffRoles : [],
+          staff: Array.isArray(saved.staff) ? saved.staff : [],
+          staffPayments: Array.isArray(saved.staffPayments) ? saved.staffPayments : []
         };
       } catch {
         return fallback;
@@ -1245,7 +1377,11 @@
         transactions: Array.isArray(input.transactions) ? input.transactions : [],
         cashBox: Array.isArray(input.cashBox) ? input.cashBox : [],
         inventory: Array.isArray(input.inventory) ? input.inventory : [],
-        inventoryLog: Array.isArray(input.inventoryLog) ? input.inventoryLog : []
+        inventoryLog: Array.isArray(input.inventoryLog) ? input.inventoryLog : [],
+        customerProfiles: input.customerProfiles && typeof input.customerProfiles === "object" ? input.customerProfiles : {},
+        staffRoles: Array.isArray(input.staffRoles) ? input.staffRoles : [],
+        staff: Array.isArray(input.staff) ? input.staff : [],
+        staffPayments: Array.isArray(input.staffPayments) ? input.staffPayments : []
       };
     }
 
@@ -1256,6 +1392,10 @@
       state.cashBox = normalized.cashBox;
       state.inventory = normalized.inventory;
       state.inventoryLog = normalized.inventoryLog;
+      state.customerProfiles = normalized.customerProfiles;
+      state.staffRoles = normalized.staffRoles;
+      state.staff = normalized.staff;
+      state.staffPayments = normalized.staffPayments;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -1361,6 +1501,8 @@
     function setupForms() {
       document.getElementById("loginForm").addEventListener("submit", handleLogin);
       document.getElementById("logoutBtn").addEventListener("click", handleLogout);
+      document.getElementById("customerEditForm").addEventListener("submit", handleCustomerEditSubmit);
+      document.getElementById("cancelCustomerEdit").addEventListener("click", () => document.getElementById("customerDialog").close());
       document.getElementById("quickDebtForm").addEventListener("submit", handleDebtSubmit);
       document.getElementById("debtForm").addEventListener("submit", handleDebtSubmit);
       document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
@@ -1375,6 +1517,10 @@
       document.getElementById("inventorySheetFile").addEventListener("change", handleInventorySheetUpload);
       document.getElementById("parseInventorySheetBtn").addEventListener("click", parseInventorySheetText);
       document.getElementById("applyInventoryCountsBtn").addEventListener("click", applyInventoryCounts);
+      document.getElementById("roleForm").addEventListener("submit", handleRoleSubmit);
+      document.getElementById("staffForm").addEventListener("submit", handleStaffSubmit);
+      document.getElementById("staffPaymentForm").addEventListener("submit", handleStaffPaymentSubmit);
+      document.getElementById("staffPaymentWorker").addEventListener("change", fillDefaultStaffPay);
       document.getElementById("photoFile").addEventListener("change", handlePhotoUpload);
       document.getElementById("parsePhotoBtn").addEventListener("click", parsePhotoText);
       document.getElementById("clearPhotoBtn").addEventListener("click", clearPhotoImport);
@@ -1389,11 +1535,14 @@
 
     function setupFilters() {
       document.getElementById("debtSearch").addEventListener("input", renderDebts);
+      document.getElementById("debtCycleFilter").addEventListener("change", renderDebts);
       document.getElementById("historyCustomer").addEventListener("input", renderCustomerHistory);
       document.getElementById("clearHistoryBtn").addEventListener("click", clearCustomerHistory);
       document.getElementById("transactionSearch").addEventListener("input", renderTransactions);
       document.getElementById("cashSearch").addEventListener("input", renderCashBox);
       document.getElementById("inventorySearch").addEventListener("input", renderInventory);
+      document.getElementById("staffSearch").addEventListener("input", renderStaffPayroll);
+      document.getElementById("staffPaymentSearch").addEventListener("input", renderStaffPayroll);
       document.getElementById("plFrom").addEventListener("change", renderPL);
       document.getElementById("plTo").addEventListener("change", renderPL);
       document.getElementById("thisMonthBtn").addEventListener("click", setThisMonth);
@@ -1419,6 +1568,8 @@
         note: (data.get("note") || "").trim()
       };
       state.debts.push(debt);
+      const paymentCycle = normalizePaymentCycle(data.get("paymentCycle"));
+      if (paymentCycle) setCustomerProfile(debt.name, paymentCycle);
       saveState();
       form.reset();
       form.querySelector("[name=date]").value = todayISO;
@@ -1481,16 +1632,18 @@
       const previousCount = latestCashCount();
       const expectedBeforeCount = expectedCashBoxTotal();
       const countedAmount = parseAmount(data.get("amount"));
+      const resetOnly = data.get("resetOnly") === "on";
       const cashEntry = {
         id: uid(),
         kind: "count",
         amount: countedAmount,
         date: data.get("date"),
         note: (data.get("note") || "Counted box").trim(),
+        resetOnly,
         createdAt: new Date().toISOString()
       };
       const adjustment = parseAmount(countedAmount - expectedBeforeCount);
-      if (previousCount && adjustment !== 0) {
+      if (previousCount && adjustment !== 0 && !resetOnly) {
         const isGain = adjustment > 0;
         const transaction = addTransaction(
           isGain ? "income" : "expense",
@@ -1615,6 +1768,93 @@
       });
     }
 
+    function handleRoleSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      state.staffRoles.push({
+        id: uid(),
+        name: data.get("name").trim(),
+        defaultPay: parseAmount(data.get("defaultPay")),
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      form.reset();
+      render();
+    }
+
+    function handleStaffSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const role = findRole(data.get("roleId"));
+      state.staff.push({
+        id: uid(),
+        name: data.get("name").trim(),
+        roleId: role?.id || "",
+        active: true,
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      form.reset();
+      render();
+    }
+
+    function handleStaffPaymentSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const worker = findStaff(data.get("staffId"));
+      if (!worker) return;
+      const role = findRole(worker.roleId);
+      const amount = parseAmount(data.get("amount"));
+      const method = data.get("method");
+      const payment = {
+        id: uid(),
+        staffId: worker.id,
+        staffName: worker.name,
+        roleId: role?.id || "",
+        roleName: role?.name || "",
+        amount,
+        method,
+        date: data.get("date"),
+        note: (data.get("note") || "").trim(),
+        createdAt: new Date().toISOString()
+      };
+      const expense = addTransaction("expense", amount, "Payroll", `${worker.name} payroll${payment.note ? ` - ${payment.note}` : ""}`, payment.date, null, [], {
+        type: "staffPayment",
+        staffPaymentId: payment.id
+      });
+      payment.transactionId = expense.id;
+      if (method === "cash") {
+        const cashEntry = {
+          id: uid(),
+          kind: "out",
+          amount,
+          date: payment.date,
+          note: `${worker.name} payroll`,
+          expenseTransactionId: expense.id,
+          createdAt: new Date().toISOString()
+        };
+        payment.cashBoxId = cashEntry.id;
+        state.cashBox.push(cashEntry);
+      }
+      state.staffPayments.push(payment);
+      saveState();
+      form.reset();
+      form.querySelector("[name=date]").value = todayISO;
+      render();
+    }
+
+    function fillDefaultStaffPay() {
+      const worker = findStaff(document.getElementById("staffPaymentWorker").value);
+      const role = worker ? findRole(worker.roleId) : null;
+      const amountInput = document.querySelector("#staffPaymentForm [name=amount]");
+      if (role && parseAmount(role.defaultPay) > 0 && !amountInput.value) {
+        amountInput.value = role.defaultPay;
+      }
+    }
+
     function render() {
       renderStats();
       renderDashboard();
@@ -1626,6 +1866,7 @@
       renderPhotoRows();
       renderCashBox();
       renderInventory();
+      renderStaffPayroll();
     }
 
     function renderStats() {
@@ -1648,7 +1889,7 @@
       const debts = customerBalances().slice(0, 6);
       fillRows("dashboardDebts", debts, debt => `
         <tr>
-          <td><strong>${escapeHTML(debt.name)}</strong><small>${debt.count} open ${debt.count === 1 ? "entry" : "entries"}</small></td>
+          <td><strong>${escapeHTML(debt.name)}</strong><small>${paymentCycleLabel(debt.paymentCycle)} - ${debt.count} open ${debt.count === 1 ? "entry" : "entries"}</small></td>
           <td>${escapeHTML(debt.latestNote || "No note")}</td>
           <td class="amount">${money.format(debt.total)}</td>
           <td><span class="status owed">Owed</span></td>
@@ -1661,25 +1902,29 @@
 
     function renderDebts() {
       const query = document.getElementById("debtSearch").value.toLowerCase();
+      const cycleFilter = document.getElementById("debtCycleFilter").value;
       const debts = customerDebtSummaries()
         .filter(debt => `${debt.name} ${debt.latestNote}`.toLowerCase().includes(query))
+        .filter(debt => cycleFilter === "all" || debt.paymentCycle === cycleFilter)
         .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
       fillRows("debtTable", debts, debt => `
         <tr>
           <td><strong>${escapeHTML(debt.name)}</strong><small>${debt.balance > 0 ? `${debt.count} open ${debt.count === 1 ? "entry" : "entries"}` : "Paid"}</small></td>
+          <td><span class="status ${debt.paymentCycle === "unassigned" ? "owed" : "paid"}">${paymentCycleLabel(debt.paymentCycle)}</span></td>
           <td>${formatDate(debt.latestDate)}</td>
           <td>${escapeHTML(debt.latestNote || "")}</td>
           <td class="amount">${money.format(debt.original)}</td>
           <td class="amount">${money.format(debt.paid)}</td>
           <td class="amount"><strong>${money.format(debt.balance)}</strong></td>
           <td class="actions">
+            <button class="secondary" title="Edit customer" onclick="editCustomer(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Edit</button>
             <button class="secondary" title="View history" onclick="showCustomerHistory(decodeURIComponent('${encodeURIComponent(debt.name)}'))">History</button>
             <button class="secondary" title="Print balance" onclick="printCustomerBalance(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Print</button>
             <button class="secondary" title="Mark paid" onclick="markCustomerPaid(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Paid</button>
             <button class="danger" title="Delete" onclick="deleteCustomerDebts(decodeURIComponent('${encodeURIComponent(debt.name)}'))">Delete</button>
           </td>
         </tr>
-      `, 7);
+      `, 8);
     }
 
     function showCustomerHistory(name) {
@@ -1731,6 +1976,29 @@
       document.getElementById("openCustomerSuggestions").innerHTML = openNames
         .map(name => `<option value="${escapeAttribute(name)}">${money.format(customerBalance(name))}</option>`)
         .join("");
+    }
+
+    function editCustomer(name) {
+      const profile = getCustomerProfile(name);
+      const form = document.getElementById("customerEditForm");
+      form.elements.oldName.value = name;
+      form.elements.name.value = profile.name || name;
+      form.elements.paymentCycle.value = profile.paymentCycle || "unassigned";
+      document.getElementById("customerDialog").showModal();
+    }
+
+    function handleCustomerEditSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const oldName = form.elements.oldName.value.trim();
+      const newName = form.elements.name.value.trim();
+      const paymentCycle = normalizePaymentCycle(form.elements.paymentCycle.value) || "unassigned";
+      if (!oldName || !newName) return;
+      renameCustomer(oldName, newName);
+      setCustomerProfile(newName, paymentCycle);
+      document.getElementById("customerDialog").close();
+      saveState();
+      render();
     }
 
     function renderTransactions() {
@@ -1827,6 +2095,68 @@
       `, 4);
     }
 
+    function renderStaffPayroll() {
+      const monthStart = toISO(new Date(today.getFullYear(), today.getMonth(), 1));
+      const monthEnd = toISO(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+      const monthPayments = state.staffPayments.filter(payment => payment.date >= monthStart && payment.date <= monthEnd);
+      const todayPayments = state.staffPayments.filter(payment => payment.date === todayISO);
+      document.getElementById("staffCount").textContent = state.staff.filter(worker => worker.active !== false).length;
+      document.getElementById("roleCount").textContent = state.staffRoles.length;
+      document.getElementById("payrollMonthTotal").textContent = money.format(monthPayments.reduce((sum, payment) => sum + parseAmount(payment.amount), 0));
+      document.getElementById("payrollTodayTotal").textContent = money.format(todayPayments.reduce((sum, payment) => sum + parseAmount(payment.amount), 0));
+
+      document.getElementById("staffRoleSelect").innerHTML = state.staffRoles.length
+        ? state.staffRoles.map(role => `<option value="${role.id}">${escapeHTML(role.name)}</option>`).join("")
+        : `<option value="">Add a role first</option>`;
+      const activeWorkers = state.staff.filter(worker => worker.active !== false);
+      document.getElementById("staffPaymentWorker").innerHTML = activeWorkers.length
+        ? activeWorkers.map(worker => `<option value="${worker.id}">${escapeHTML(worker.name)} - ${escapeHTML(findRole(worker.roleId)?.name || "No role")}</option>`).join("")
+        : `<option value="">Add a worker first</option>`;
+
+      fillRows("roleTable", [...state.staffRoles].sort((a, b) => a.name.localeCompare(b.name)), role => `
+        <tr>
+          <td><strong>${escapeHTML(role.name)}</strong></td>
+          <td class="amount">${money.format(role.defaultPay || 0)}</td>
+          <td><button class="danger" onclick="deleteRole('${role.id}')">Delete</button></td>
+        </tr>
+      `, 3);
+
+      const staffQuery = document.getElementById("staffSearch").value.toLowerCase();
+      const workers = [...state.staff]
+        .filter(worker => worker.active !== false)
+        .filter(worker => `${worker.name} ${findRole(worker.roleId)?.name || ""}`.toLowerCase().includes(staffQuery))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      fillRows("staffTable", workers, worker => {
+        const role = findRole(worker.roleId);
+        const paid = monthPayments.filter(payment => payment.staffId === worker.id).reduce((sum, payment) => sum + parseAmount(payment.amount), 0);
+        return `
+          <tr>
+            <td><strong>${escapeHTML(worker.name)}</strong></td>
+            <td>${escapeHTML(role?.name || "No role")}</td>
+            <td class="amount">${money.format(paid)}</td>
+            <td><button class="danger" onclick="deleteStaff('${worker.id}')">Delete</button></td>
+          </tr>
+        `;
+      }, 4);
+
+      const paymentQuery = document.getElementById("staffPaymentSearch").value.toLowerCase();
+      const payments = [...state.staffPayments]
+        .filter(payment => `${payment.staffName} ${payment.roleName} ${payment.note} ${payment.method}`.toLowerCase().includes(paymentQuery))
+        .sort(sortByDateDesc);
+      fillRows("staffPaymentTable", payments, payment => `
+        <tr>
+          <td>${formatDate(payment.date)}</td>
+          <td><strong>${escapeHTML(payment.staffName)}</strong></td>
+          <td>${escapeHTML(payment.roleName || "")}</td>
+          <td>${escapeHTML(paymentMethodLabel(payment.method))}</td>
+          <td>${escapeHTML(payment.note || "")}${payment.cashBoxId ? "<br><small>Removed from red box</small>" : ""}</td>
+          <td class="amount expense">${money.format(payment.amount)}</td>
+          <td><button class="danger" onclick="deleteStaffPayment('${payment.id}')">Delete</button></td>
+        </tr>
+      `, 7);
+      fillDefaultStaffPay();
+    }
+
     function renderPL() {
       const from = document.getElementById("plFrom").value;
       const to = document.getElementById("plTo").value;
@@ -1908,10 +2238,19 @@
     }
 
     function cashEntrySubnote(entry) {
+      if (entry.resetOnly) return "<br><small>Reset only, no P&L change</small>";
       if (entry.expenseTransactionId) return "<br><small>Also in expenses</small>";
       if (entry.adjustmentTransactionId && entry.adjustmentAmount > 0) return `<br><small>Added profit: ${money.format(entry.adjustmentAmount)}</small>`;
       if (entry.adjustmentTransactionId && entry.adjustmentAmount < 0) return `<br><small>Added loss: ${money.format(Math.abs(entry.adjustmentAmount))}</small>`;
       return "";
+    }
+
+    function findRole(id) {
+      return state.staffRoles.find(role => role.id === id);
+    }
+
+    function findStaff(id) {
+      return state.staff.find(worker => worker.id === id && worker.active !== false);
     }
 
     function sumType(transactions, type) {
@@ -2155,9 +2494,9 @@
       printSheet(`
         <p>Open customer balances as of ${formatDate(todayISO)}</p>
         <table>
-          <thead><tr><th>Customer</th><th style="text-align:right">Amount owed</th></tr></thead>
+          <thead><tr><th>Customer</th><th>Payment</th><th style="text-align:right">Amount owed</th></tr></thead>
           <tbody>
-            ${balances.map(row => `<tr><td>${escapeHTML(row.name)}</td><td style="text-align:right">${money.format(row.total)}</td></tr>`).join("")}
+            ${balances.map(row => `<tr><td>${escapeHTML(row.name)}</td><td>${paymentCycleLabel(row.paymentCycle)}</td><td style="text-align:right">${money.format(row.total)}</td></tr>`).join("")}
           </tbody>
         </table>
       `);
@@ -2189,7 +2528,7 @@
               <tr>
                 <td>${formatDate(entry.date)}</td>
                 <td>${cashEntryLabel(entry)}</td>
-                <td>${escapeHTML(entry.note || "")}${entry.expenseTransactionId ? " (also in expenses)" : ""}${entry.adjustmentTransactionId ? ` (${entry.adjustmentAmount > 0 ? "added profit" : "added loss"} ${money.format(Math.abs(entry.adjustmentAmount))})` : ""}</td>
+                <td>${escapeHTML(entry.note || "")}${entry.resetOnly ? " (reset only, no P&L)" : ""}${entry.expenseTransactionId ? " (also in expenses)" : ""}${entry.adjustmentTransactionId ? ` (${entry.adjustmentAmount > 0 ? "added profit" : "added loss"} ${money.format(Math.abs(entry.adjustmentAmount))})` : ""}</td>
                 <td style="text-align:right">${cashSignedAmount(entry)}</td>
                 <td style="text-align:right">${money.format(entry.running)}</td>
               </tr>
@@ -2293,7 +2632,8 @@
           name: customer.name,
           total: customer.balance,
           count: customer.count,
-          latestNote: customer.latestNote
+          latestNote: customer.latestNote,
+          paymentCycle: customer.paymentCycle
         }))
         .sort((a, b) => b.total - a.total);
     }
@@ -2303,8 +2643,10 @@
       state.debts.forEach(debt => {
         const balance = debtBalance(debt);
         const key = debt.name.toLowerCase();
+        const profile = getCustomerProfile(debt.name);
         const current = grouped.get(key) || {
-          name: debt.name,
+          name: profile.name || debt.name,
+          paymentCycle: profile.paymentCycle || "unassigned",
           original: 0,
           paid: 0,
           balance: 0,
@@ -2351,6 +2693,78 @@
       return [...grouped.values()]
         .map(day => ({ ...day, entries: day.entries.sort(sortByDateDesc) }))
         .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function customerKey(name) {
+      return String(name || "").trim().toLowerCase();
+    }
+
+    function normalizePaymentCycle(value) {
+      const cycle = String(value || "").trim().toLowerCase();
+      if (cycle === "weekly" || cycle === "quincenal" || cycle === "capitanes" || cycle === "outsiders" || cycle === "unassigned") return cycle;
+      return "";
+    }
+
+    function paymentCycleLabel(cycle) {
+      return {
+        weekly: "Weekly",
+        quincenal: "Quincenal",
+        capitanes: "Capitanes",
+        outsiders: "Outsiders",
+        unassigned: "Unassigned"
+      }[cycle] || "Unassigned";
+    }
+
+    function getCustomerProfile(name) {
+      const key = customerKey(name);
+      const profile = state.customerProfiles?.[key];
+      return {
+        name: profile?.name || String(name || "").trim(),
+        paymentCycle: normalizePaymentCycle(profile?.paymentCycle) || "unassigned"
+      };
+    }
+
+    function setCustomerProfile(name, paymentCycle = "unassigned") {
+      const key = customerKey(name);
+      if (!key) return;
+      state.customerProfiles = state.customerProfiles || {};
+      state.customerProfiles[key] = {
+        name: String(name || "").trim(),
+        paymentCycle: normalizePaymentCycle(paymentCycle) || "unassigned"
+      };
+    }
+
+    function renameCustomer(oldName, newName) {
+      const oldKey = customerKey(oldName);
+      const newKey = customerKey(newName);
+      if (!oldKey || !newKey) return;
+      const oldProfile = getCustomerProfile(oldName);
+      state.debts.forEach(debt => {
+        if (customerKey(debt.name) === oldKey) debt.name = newName;
+      });
+      state.transactions.forEach(transaction => {
+        if (transaction.description) transaction.description = replaceName(transaction.description, oldName, newName);
+      });
+      state.cashBox.forEach(entry => {
+        if (entry.note) entry.note = replaceName(entry.note, oldName, newName);
+      });
+      state.customerProfiles = state.customerProfiles || {};
+      delete state.customerProfiles[oldKey];
+      state.customerProfiles[newKey] = {
+        name: newName,
+        paymentCycle: oldProfile.paymentCycle || "unassigned"
+      };
+      if (document.getElementById("historyCustomer").value.trim().toLowerCase() === oldKey) {
+        document.getElementById("historyCustomer").value = newName;
+      }
+    }
+
+    function replaceName(value, oldName, newName) {
+      return String(value).replace(new RegExp(escapeRegExp(oldName), "gi"), newName);
+    }
+
+    function escapeRegExp(value) {
+      return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
 
     function uniqueCustomerNames(debts) {
@@ -2461,6 +2875,9 @@
     async function deleteTransaction(id) {
       const transaction = state.transactions.find(item => item.id === id);
       if (!transaction || !await askConfirm("Delete entry", `Delete "${transaction.description}"?`)) return;
+      if (transaction.source?.type === "staffPayment" && transaction.source.staffPaymentId) {
+        deleteStaffPaymentRecord(transaction.source.staffPaymentId);
+      }
       if (transaction.source?.type === "cashBox" && transaction.source.cashBoxId) {
         const entry = state.cashBox.find(item => item.id === transaction.source.cashBoxId);
         if (entry?.expenseTransactionId === transaction.id) {
@@ -2489,6 +2906,13 @@
     async function deleteCashEntry(id) {
       const entry = state.cashBox.find(item => item.id === id);
       if (!entry || !await askConfirm("Delete cash box entry", `Delete this ${cashEntryLabel(entry).toLowerCase()} entry?`)) return;
+      const payrollPayment = state.staffPayments.find(payment => payment.cashBoxId === entry.id || payment.transactionId === entry.expenseTransactionId);
+      if (payrollPayment) {
+        deleteStaffPaymentRecord(payrollPayment.id);
+        saveState();
+        render();
+        return;
+      }
       if (entry.expenseTransactionId) {
         state.transactions = state.transactions.filter(item => item.id !== entry.expenseTransactionId);
       }
@@ -2511,6 +2935,45 @@
       state.inventoryLog = state.inventoryLog.filter(entry => entry.itemId !== id);
       saveState();
       render();
+    }
+
+    async function deleteRole(id) {
+      const role = findRole(id);
+      if (!role || !await askConfirm("Delete role", `Delete role ${role.name}? Workers with this role will keep no role.`)) return;
+      state.staffRoles = state.staffRoles.filter(entry => entry.id !== id);
+      state.staff.forEach(worker => {
+        if (worker.roleId === id) worker.roleId = "";
+      });
+      saveState();
+      render();
+    }
+
+    async function deleteStaff(id) {
+      const worker = findStaff(id);
+      if (!worker || !await askConfirm("Delete worker", `Delete ${worker.name}? Past payments will stay in history.`)) return;
+      worker.active = false;
+      saveState();
+      render();
+    }
+
+    async function deleteStaffPayment(id) {
+      const payment = state.staffPayments.find(entry => entry.id === id);
+      if (!payment || !await askConfirm("Delete staff payment", `Delete payment to ${payment.staffName}? This removes the payroll expense too.`)) return;
+      deleteStaffPaymentRecord(id);
+      saveState();
+      render();
+    }
+
+    function deleteStaffPaymentRecord(id) {
+      const payment = state.staffPayments.find(entry => entry.id === id);
+      if (!payment) return;
+      state.staffPayments = state.staffPayments.filter(entry => entry.id !== id);
+      if (payment.transactionId) {
+        state.transactions = state.transactions.filter(entry => entry.id !== payment.transactionId);
+      }
+      if (payment.cashBoxId) {
+        state.cashBox = state.cashBox.filter(entry => entry.id !== payment.cashBoxId);
+      }
     }
 
     function markDebtPaid(id) {
@@ -2565,6 +3028,10 @@
           state.cashBox = Array.isArray(data.cashBox) ? data.cashBox : [];
           state.inventory = Array.isArray(data.inventory) ? data.inventory : [];
           state.inventoryLog = Array.isArray(data.inventoryLog) ? data.inventoryLog : [];
+          state.customerProfiles = data.customerProfiles && typeof data.customerProfiles === "object" ? data.customerProfiles : {};
+          state.staffRoles = Array.isArray(data.staffRoles) ? data.staffRoles : [];
+          state.staff = Array.isArray(data.staff) ? data.staff : [];
+          state.staffPayments = Array.isArray(data.staffPayments) ? data.staffPayments : [];
           saveState();
           render();
         } catch {
@@ -2578,6 +3045,7 @@
 
     Object.assign(window, {
       showCustomerHistory,
+      editCustomer,
       printCustomerBalance,
       printCustomerBalanceByDebt,
       markCustomerPaid,
@@ -2590,7 +3058,10 @@
       removePhotoRow,
       deleteInventoryItem,
       updateInventorySheetRow,
-      removeInventorySheetRow
+      removeInventorySheetRow,
+      deleteRole,
+      deleteStaff,
+      deleteStaffPayment
     });
   </script>
 </body>
